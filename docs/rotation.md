@@ -46,6 +46,13 @@ Examples of reorganisation (all from the same code, recomputed every frame):
 * **On-screen keyboard**: number row only on tall screens; shorter keys and no navigation bar on tiny
   landscape screens.
 
+**Tablet mode** (automatic on big landscape screens such as a 1920×1080 or 1280×720 monitor):
+a taskbar replaces the navigation bar and dock (back/home/recents, pinned apps, app drawer, running
+apps), the app drawer and quick settings open as floating panels, the home grid is wider and centred,
+lists use a readable centred column, the lock screen is side by side and the camera preview is larger.
+Screenshots: `docs/screenshots/1080p/`. Note: full HD is a lot of pixels for the Pi Zero 2 W —
+1280×720 (`video=HDMI-A-1:1280x720M@60` in cmdline.txt) is noticeably smoother.
+
 Additional controls: **Settings → Display → Display scaling** (Small/Default/Large/Larger) and
 **Text size**; **Accessibility → Bold text, High contrast, Magnifier**.
 

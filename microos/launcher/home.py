@@ -117,6 +117,13 @@ class Home:
     def metrics(self, rect):
         ui = self.shell.ui
         m = ui.m
+        if m.tablet:
+            # the taskbar is the dock on tablets; centre a roomier grid
+            gw = min(rect.w - ui.dp(48), ui.dp(1100))
+            grid = pygame.Rect(rect.centerx - gw // 2, rect.y + ui.dp(16), gw, rect.h - ui.dp(44))
+            cols = max(6, min(10, int(grid.w / ui.dp(96))))
+            rows = max(3, int(grid.h / ui.dp(100)))
+            return grid, None, cols, rows, False
         side_dock = m.landscape and m.hdp < 400
         dock_th = ui.dp(76 if not m.compact else 62)
         dots = ui.dp(14)
@@ -164,6 +171,8 @@ class Home:
         if it["t"] != "widget":
             return 1, 1
         w, h = min(cols, it.get("w", 1)), min(rows, it.get("h", 1))
+        if it.get("k") == "search":
+            w = cols          # the search bar always spans the whole row
         if rows <= 3 and h > 1:
             # short (landscape / tiny) grids: use the widget's single-row size if it has one
             for sw, sh_ in widgets.KINDS.get(it["k"], ("", []))[1]:
@@ -181,7 +190,8 @@ class Home:
         npages = len(self.display_pages)
         self.target_page = min(self.target_page, npages - 1)
         cw, ch = grid.w / float(cols), grid.h / float(rows)
-        icon_sz = int(min(ui.dp(52 if ui.m.size_class == "large" else 46 if not ui.m.compact else 38), cw * 0.72, ch * 0.62))
+        icon_sz = int(min(ui.dp(56 if ui.m.tablet else 52 if ui.m.size_class == "large" else 46 if not ui.m.compact else 38),
+                          cw * 0.72, ch * 0.62))
         shape = sh.settings["theme.icon_shape"]
 
         # background gesture surface (pages swipe, drawer swipe-up, shade pull, long press = edit)
@@ -243,7 +253,8 @@ class Home:
                 on = i == self.target_page
                 pygame.draw.circle(ui.surf, (255, 255, 255) if on else (150, 150, 165), (x0 + i * dxw, dy),
                                    ui.dp(3.5 if on else 2.5))
-        self._draw_dock(ui, dock, side_dock, shape)
+        if dock is not None:
+            self._draw_dock(ui, dock, side_dock, shape)
         if self.edit:
             self._edit_bar(ui, rect)
         if self.drag:
@@ -539,7 +550,7 @@ class Home:
             moved = pages[src[1]].pop(src[2])
         except IndexError:
             return
-        if dock.collidepoint(ui.px, ui.py) and moved["t"] == "app":
+        if dock is not None and dock.collidepoint(ui.px, ui.py) and moved["t"] == "app":
             if moved["id"] not in self.layout["dock"] and len(self.layout["dock"]) < 6:
                 self.layout["dock"].append(moved["id"])
             self.save()
@@ -661,8 +672,21 @@ class Home:
         amt = ui.anim("drawer:amt", 1.0 if self.drawer else 0.0, 16)
         if amt < 0.01:
             return
-        y0 = rect.y + int((1 - amt) * rect.h)
-        r = pygame.Rect(rect.x, y0, rect.w, rect.h)
+        if ui.m.tablet:
+            # tablet: floating panel above the taskbar; tap outside to close
+            ui.rect(rect, (0, 0, 0, int(110 * amt)))
+            ui.blocker("drawer:outside", rect)
+            if ui.clicked("drawer:outside"):
+                self.drawer = False
+                ui.focus = None
+            pw, ph = min(rect.w - ui.dp(48), ui.dp(980)), int(rect.h * 0.86)
+            r = pygame.Rect(rect.centerx - pw // 2, rect.bottom - ph - ui.dp(12) + int((1 - amt) * ph * 0.3), pw, ph)
+            ui.rect(r.move(0, ui.dp(4)), (0, 0, 0, 90), ui.dp(26))
+            rect = r
+            y0 = r.y
+        else:
+            y0 = rect.y + int((1 - amt) * rect.h)
+            r = pygame.Rect(rect.x, y0, rect.w, rect.h)
         ui.blocker("drawer:bg", r)
         ui.rect(r, (*t["bg"], 245), ui.dp(20))
         if ui.dragging("drawer:bg") and ui.drag_axis == "y" and ui.py - ui.press_y > 0:
@@ -702,8 +726,8 @@ class Home:
             elif self.drawer_cat != "All":
                 apps = [a for a in apps if a.category == self.drawer_cat]
         area = pygame.Rect(r.x + pad, y, r.w - 2 * pad, r.bottom - y - ui.dp(6))
-        cols = max(4, min(8, int(area.w / ui.dp(78))))
-        cell_h = ui.dp(84 if not ui.m.compact else 74)
+        cols = max(4, min(10 if ui.m.tablet else 8, int(area.w / ui.dp(92 if ui.m.tablet else 78))))
+        cell_h = ui.dp(96 if ui.m.tablet else 84 if not ui.m.compact else 74)
         rows = (len(apps) + cols - 1) // cols
         extra = self.search_results(q) if q else []
         res_h = len(extra) * ui.dp(44) + (ui.dp(30) if extra else 0)

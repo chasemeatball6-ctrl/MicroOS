@@ -34,8 +34,8 @@ class LockScreen:
         if self.pad and has_pin:
             self._pinpad(ui, screen)
             return
-        landscape = ui.m.landscape and ui.m.hdp < 400
-        big = 54 if ui.m.size_class == "large" else 44 if not ui.m.compact else 34
+        landscape = ui.m.landscape and (ui.m.hdp < 400 or ui.m.tablet)
+        big = 72 if ui.m.tablet else 54 if ui.m.size_class == "large" else 44 if not ui.m.compact else 34
         cx = screen.centerx if not landscape else screen.w // 3
         cy = int(screen.h * (0.3 if not landscape else 0.4))
         ui.label(clock_text(sh.settings), cx, cy, big, (255, 255, 255), True, anchor="c")

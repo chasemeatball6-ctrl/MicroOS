@@ -18,5 +18,6 @@
 * Recovery: crash-restart supervisor, safe mode, graphical and text-mode recovery, backups, factory reset
 * MOS App Store: offline catalog (Screen Cast, Sketchpad, Unit Converter, Snake), `.mosapp` install from files, optional online catalog
 * Screen Cast: show a PC screen on the Pi from a browser, no PC install
+* Tablet mode for big landscape screens: taskbar, floating drawer and quick settings, centred layouts
 * Smaller image: unused kernels, PC Wi-Fi firmware, translations and manuals removed
 * Reproducible image build (`build/build_microos.sh`) with offline image test suite

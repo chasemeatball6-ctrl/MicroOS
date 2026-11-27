@@ -102,6 +102,8 @@ class App(BaseApp):
             elif k.char and k.char in "0123456789.+-*/()^%":
                 self.press({"*": "×", "/": "÷"}.get(k.char, k.char))
         ui.keys = [k for k in ui.keys if k.key not in ("backspace", "esc", "enter")]
+        if content.w > ui.dp(900):
+            content = pygame.Rect(content.centerx - ui.dp(450), content.y, ui.dp(900), content.h)
         land = content.w > content.h * 1.1
         disp_h = int(content.h * (0.3 if not land else 0.32))
         disp = pygame.Rect(content.x + ui.dp(12), content.y, content.w - ui.dp(24), disp_h)

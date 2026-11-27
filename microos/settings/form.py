@@ -14,6 +14,10 @@ class Form:
         self.n = 0
         self.x = rect.x + self.pad
         self.w = rect.w - 2 * self.pad
+        maxw = ui.dp(760)
+        if self.w > maxw:           # tablets / big monitors: keep lines readable, centre the column
+            self.x = rect.x + (rect.w - maxw) // 2
+            self.w = maxw
 
     def _id(self, tag):
         self.n += 1

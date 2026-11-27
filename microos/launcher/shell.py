@@ -403,6 +403,8 @@ class Shell:
             nav = 0
         elif m.compact and m.landscape and self.osk_visible():
             nav = 0   # tiny landscape screens: the keyboard needs the room (it has its own hide key)
+        elif m.tablet:
+            nav = self.ui.dp(52)          # tablet taskbar (shown on home and in apps)
         elif self.settings["nav.mode"] == "gestures":
             nav = self.ui.dp(16)
         else:

@@ -35,6 +35,9 @@ class Metrics:
         self.compact = self.size_class == "compact"
         # two-pane (list + detail) layouts when wide enough
         self.two_pane = self.wdp >= 560
+        # big landscape screens (1280x720 and up, e.g. a 1080p monitor) get a tablet-style shell:
+        # taskbar, floating drawer and quick-settings panels, centred content columns
+        self.tablet = self.landscape and self.wdp >= 760 and self.hdp >= 420
         self.touch_target = 40 if self.compact else 44
 
     def dp(self, v):

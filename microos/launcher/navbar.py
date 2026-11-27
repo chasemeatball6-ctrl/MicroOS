@@ -11,8 +11,70 @@ import pygame
 from ..themes.palette import mix
 
 
+def taskbar(shell, ui, r, transparent=False):
+    """Tablet taskbar: navigation keys at the left, pinned + running apps in the centre."""
+    t = ui.t
+    ui.rect(r, (*mix(t["bg"], t["surface"], 0.6), 235 if transparent else 255))
+    pygame.draw.line(ui.surf, t["divider"], (r.x, r.y), (r.right, r.y))
+    fg = t["text"]
+    s = r.h / ui.m.scale * 0.8
+    x = r.x + ui.dp(30)
+    for bid, icon, fn in (("back", "back", shell.back), ("home", "home", shell.go_home), ("recents", "recents", shell.toggle_recents)):
+        if ui.icon_button("tb:" + bid, (x, r.centery), icon, min(40, s), fg):
+            fn()
+        x += ui.dp(46)
+    dock = [a for a in shell.home.layout["dock"] if a in shell.apps_info]
+    running = [a for a in shell.recent if a in shell.apps and a not in dock][:6]
+    items = ["__drawer__"] + dock + (["|"] if running else []) + running
+    isz = int(min(ui.dp(38), r.h * 0.72))
+    step = isz + ui.dp(14)
+    width = sum(ui.dp(14) if i == "|" else step for i in items)
+    x = r.centerx - width // 2
+    shape = shell.settings["theme.icon_shape"]
+    for aid in items:
+        if aid == "|":
+            pygame.draw.line(ui.surf, t["divider"], (x + ui.dp(7), r.y + ui.dp(12)), (x + ui.dp(7), r.bottom - ui.dp(12)), 2)
+            x += ui.dp(14)
+            continue
+        ir = pygame.Rect(x + ui.dp(7), r.centery - isz // 2, isz, isz)
+        rid = "tb:a:" + aid
+        ui.region(rid, ir.inflate(ui.dp(8), ui.dp(8)), focusable=True)
+        if ui.is_hot(rid) or ui.is_pressed(rid):
+            pygame.draw.rect(ui.surf, t["surface3"], ir.inflate(ui.dp(8), ui.dp(8)), border_radius=ui.dp(12))
+        if aid == "__drawer__":
+            pygame.draw.rect(ui.surf, t["surface3"], ir, border_radius=int(isz * 0.3))
+            ui.icon("apps", ir.center, isz / ui.m.scale * 0.5, fg)
+            if ui.clicked(rid):
+                shell.go_home()
+                shell.home.open_drawer()
+        else:
+            a = shell.apps_info[aid]
+            ui.surf.blit(ui.icons.app_icon(a.id, a.glyph, isz, shape), ir)
+            if aid in shell.apps:
+                w = ui.dp(14) if aid == shell.fg else ui.dp(5)
+                pygame.draw.rect(ui.surf, t["accent"] if aid == shell.fg else t["text2"],
+                                 (ir.centerx - w // 2, r.bottom - ui.dp(6), w, ui.dp(3)), border_radius=2)
+            if ui.clicked(rid):
+                if shell.fg == aid:
+                    shell.go_home()
+                else:
+                    shell.launch(aid)
+            elif ui.long_pressed(rid):
+                items_ = [("Open", "chevron", lambda a=aid: shell.launch(a))]
+                if aid in shell.apps:
+                    items_.append(("Close app", "close", lambda a=aid: shell.close_app(a)))
+                if aid in dock:
+                    items_.append(("Unpin from taskbar", "pin", lambda a=aid: shell.home._dock_remove(a)))
+                else:
+                    items_.append(("Pin to taskbar", "pin", lambda a=aid: shell.home._add_dock(a)))
+                shell.menu((ui.px, r.y - ui.dp(150)), items_, a.name)
+        x += step
+
+
 def draw(shell, ui, r, transparent=False):
     t = ui.t
+    if ui.m.tablet:
+        return taskbar(shell, ui, r, transparent)
     if not transparent:
         pygame.draw.rect(ui.surf, mix(t["bg"], t["surface"], 0.5), r)
     fg = t["text"] if not (transparent and t.mode != "light") else (235, 238, 245)

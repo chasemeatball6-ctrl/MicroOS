@@ -136,7 +136,8 @@ class Shade:
         self._draw_hud(ui, screen)
         if sh.mode not in ("main",):
             self.target = 0.0
-        panel_h = screen.h
+        tablet = ui.m.tablet
+        panel_h = screen.h if not tablet else min(screen.h - ui.dp(16), ui.dp(560))
         amt_key = "shade:amt"
         if self.pulling:
             if ui.down:
@@ -154,9 +155,20 @@ class Shade:
         y0 = int(-(1 - amt) * panel_h)
         # scrim
         ui.rect(screen, (0, 0, 0, int(120 * amt)))
-        panel = pygame.Rect(0, y0, screen.w, panel_h)
-        ui.blocker("shade:panel", panel)
-        ui.rect(panel, t["shade"])
+        if tablet:
+            # tablet: a floating panel at the top right; tapping outside closes it
+            pw = min(screen.w - ui.dp(24), ui.dp(420))
+            panel = pygame.Rect(screen.w - pw - ui.dp(10), y0 + ui.dp(8), pw, panel_h)
+            ui.blocker("shade:outside", screen)
+            if ui.clicked("shade:outside"):
+                self.close()
+            ui.rect(panel.move(0, ui.dp(3)), (0, 0, 0, 90), ui.dp(24))
+            ui.blocker("shade:panel", panel)
+            ui.rect(panel, t["shade"], ui.dp(24))
+        else:
+            panel = pygame.Rect(0, y0, screen.w, panel_h)
+            ui.blocker("shade:panel", panel)
+            ui.rect(panel, t["shade"])
         if ui.dragging("shade:panel") and ui.drag_axis == "y":
             d = ui.py - ui.press_y
             if d < 0:
@@ -165,29 +177,31 @@ class Shade:
         if ui.released and ui.active == "shade:panel" and ui.moved and ui.py - ui.press_y < -ui.dp(60):
             self.close()
         pad = ui.dp(12)
-        y = y0 + pad
+        X = panel.x + pad          # left edge of the panel content
+        R = panel.right - pad      # right edge
+        y = panel.y + pad
         # header: date + clock + settings
         from .statusbar import clock_text
-        ui.label(clock_text(sh.settings), pad + ui.dp(4), y + ui.dp(14), 22, t["text"], True, anchor="ml")
-        ui.label(time.strftime("%a %d %b"), pad + ui.dp(4) + ui.text.width(clock_text(sh.settings), ui.sp(22), True) + ui.dp(10),
+        ui.label(clock_text(sh.settings), X + ui.dp(4), y + ui.dp(14), 22, t["text"], True, anchor="ml")
+        ui.label(time.strftime("%a %d %b"), X + ui.dp(4) + ui.text.width(clock_text(sh.settings), ui.sp(22), True) + ui.dp(10),
                  y + ui.dp(16), 13, t["text2"], anchor="ml")
-        if ui.icon_button("shade:settings", (screen.w - pad - ui.dp(18), y + ui.dp(14)), "gear", 36):
+        if ui.icon_button("shade:settings", (R - ui.dp(18), y + ui.dp(14)), "gear", 36):
             self.close()
             sh.launch("settings")
-        if ui.icon_button("shade:expand", (screen.w - pad - ui.dp(58), y + ui.dp(14)), "up" if self.expanded else "down", 36):
+        if ui.icon_button("shade:expand", (R - ui.dp(58), y + ui.dp(14)), "up" if self.expanded else "down", 36):
             self.expanded = not self.expanded
         y += ui.dp(36)
         # tiles
         tiles = self.tiles()
         m = ui.m
-        cols = 4 if m.wdp < 420 else (6 if m.wdp < 640 else 8)
+        cols = 4 if (m.wdp < 420 or tablet) else (6 if m.wdp < 640 else 8)
         rows_all = (len(tiles) + cols - 1) // cols
         rows = rows_all if self.expanded else 1
-        tw = (screen.w - 2 * pad) // cols
+        tw = (R - X) // cols
         th = ui.dp(62 if not m.compact else 54)
         for i, (tid, label, icon, on, fn, app) in enumerate(tiles[:rows * cols]):
             c, r = i % cols, i // cols
-            cell = pygame.Rect(pad + c * tw, y + r * th, tw, th)
+            cell = pygame.Rect(X + c * tw, y + r * th, tw, th)
             bub = pygame.Rect(0, 0, ui.dp(40), ui.dp(40))
             bub.midtop = (cell.centerx, cell.y + ui.dp(2))
             rid = "tile:" + tid
@@ -205,8 +219,8 @@ class Shade:
                 sh.launch(app)
         y += rows * th + ui.dp(4)
         # sliders
-        sw = screen.w - 2 * pad
-        b = ui.slider("shade:bright", pygame.Rect(pad, y, sw, ui.dp(36)), sh.settings["display.brightness"] / 100.0, icon="sun")
+        sw = R - X
+        b = ui.slider("shade:bright", pygame.Rect(X, y, sw, ui.dp(36)), sh.settings["display.brightness"] / 100.0, icon="sun")
         if ui.active == "shade:bright" and (ui.down or ui.released):
             sh.power.set_brightness(int(b * 100))
         y += ui.dp(38)
@@ -214,17 +228,17 @@ class Shade:
             if sh.sound.available is None:
                 sh.sound.detect()
             if sh.sound.available:
-                v = ui.slider("shade:vol", pygame.Rect(pad, y, sw, ui.dp(36)), sh.settings["sound.volume"] / 100.0, icon="volume")
+                v = ui.slider("shade:vol", pygame.Rect(X, y, sw, ui.dp(36)), sh.settings["sound.volume"] / 100.0, icon="volume")
                 if ui.active == "shade:vol" and ui.released:
                     sh.sound.set_volume(int(v * 100))
                 elif ui.active == "shade:vol" and ui.down:
                     sh.settings.set("sound.volume", int(v * 100), defer=True)
                 y += ui.dp(38)
-        ui.divider(pad, y, sw)
+        ui.divider(X, y, sw)
         y += ui.dp(6)
         # notifications
         items = sh.notifications.items
-        nr = pygame.Rect(pad, y, sw, panel.bottom - y - ui.dp(50))
+        nr = pygame.Rect(X, y, sw, panel.bottom - y - ui.dp(50))
         if not items:
             ui.label("No notifications", nr.centerx, nr.y + ui.dp(30), 13, t["text3"], anchor="c")
         else:
@@ -265,14 +279,14 @@ class Shade:
         sh.notifications.unread = 0
         # footer
         fy = panel.bottom - ui.dp(44)
-        if items and ui.button("shade:clear", (screen.w - pad - ui.dp(110), fy, ui.dp(110), ui.dp(34)), "Clear all", "tonal"):
+        if items and ui.button("shade:clear", (R - ui.dp(110), fy, ui.dp(110), ui.dp(34)), "Clear all", "tonal"):
             sh.notifications.clear()
-        if ui.button("shade:history", (pad, fy, ui.dp(110), ui.dp(34)), "History", "text"):
+        if ui.button("shade:history", (X, fy, ui.dp(110), ui.dp(34)), "History", "text"):
             self.close()
             sh.launch("settings", {"page": "notifications_history"})
         # handle
         hr = pygame.Rect(0, 0, ui.dp(40), ui.dp(4))
-        hr.midbottom = (screen.centerx, panel.bottom - ui.dp(4))
+        hr.midbottom = (panel.centerx, panel.bottom - ui.dp(4))
         pygame.draw.rect(ui.surf, t["text3"], hr, border_radius=2)
 
     def _draw_hud(self, ui, screen):

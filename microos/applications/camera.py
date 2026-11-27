@@ -95,7 +95,8 @@ class App(BaseApp):
             cw, ch = ch, cw
         s = min(rect.w / float(cw), rect.h / float(ch))
         # preview a little smaller than the screen on large displays to save CPU
-        s = min(s, 640.0 / max(cw, ch)) if max(rect.size) > 640 else s
+        cap = 960.0 if self.shell.metrics.tablet else 640.0
+        s = min(s, cap / max(cw, ch)) if max(rect.size) > cap else s
         out = (int(cw * s), int(ch * s))
         if rot in (90, 270):
             out = (out[1], out[0])
@@ -145,6 +146,10 @@ class App(BaseApp):
                 img = pygame.transform.flip(img, True, False)
             if rot:
                 img = pygame.transform.rotate(img, -rot)
+            iw, ih = img.get_size()
+            fit = min(prev.w / float(iw), prev.h / float(ih))
+            if fit > 1.05:   # smaller-than-screen preview: scale up to fill the preview area
+                img = pygame.transform.scale(img, (int(iw * fit), int(ih * fit)))
             ui.surf.blit(img, img.get_rect(center=prev.center))
         elif self.msg:
             ui.icon("camera", (prev.centerx, prev.centery - ui.dp(24)), 44, (120, 124, 140), 1.6)
