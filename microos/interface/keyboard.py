@@ -29,7 +29,7 @@ class VirtualKeyboard:
         rows = 5 if (not m.compact and m.portrait) else 4
         key_h = ui.dp(38 if m.portrait else 30)
         if m.compact:
-            key_h = ui.dp(30)
+            key_h = ui.dp(26 if m.landscape else 30)
         return rows * key_h + ui.dp(8)
 
     def draw(self, ui, rect):

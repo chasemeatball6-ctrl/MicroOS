@@ -46,7 +46,7 @@ class Shell:
         paths.ensure_dirs()
         self.mode_arg = mode            # normal | safe | firstboot | recovery
         self.settings = settings or Settings()
-        if mode == "safe":
+        if mode in ("safe", "recovery"):
             self.safe_mode = True
         else:
             self.safe_mode = False
@@ -225,6 +225,10 @@ class Shell:
             pass
 
     def go_home(self):
+        if self.mode_arg == "recovery":
+            if self.fg != "recovery":
+                self.launch("recovery", {"boot": True})
+            return
         self._pause_fg()
         self.fg = None
         self.recents.open = False
@@ -386,6 +390,8 @@ class Shell:
             nav = 0
         elif self.mode in ("lock", "wizard"):
             nav = 0
+        elif m.compact and m.landscape and self.osk_visible():
+            nav = 0   # tiny landscape screens: the keyboard needs the room (it has its own hide key)
         elif self.settings["nav.mode"] == "gestures":
             nav = self.ui.dp(16)
         else:
@@ -566,6 +572,14 @@ class Shell:
     # ------------------------------------------------------------------
     # state transitions
     def _after_boot(self):
+        if self.mode_arg == "recovery":
+            self.mode = "main"
+            self.launch("recovery", {"boot": True})
+            screens.save_boot_splash(self)
+            return
+        if self.settings["net.file_sharing"] and not self.safe_mode:
+            from ..applications import filesharing_server
+            filesharing_server.start(self)
         if self.mode_arg == "firstboot" or not self.settings["setup.done"]:
             self.start_wizard()
         else:
@@ -704,9 +718,25 @@ class Shell:
         if now >= self.next_flush:
             self.next_flush = now + 2.0
             self.settings.flush_if_dirty()
+        if now >= getattr(self, "next_clock", 0) and self.mode != "boot":
+            self.next_clock = now + 1.0
+            from ..applications import clock as clockmod
+            clockmod.tick(self)
+            from ..recovery import backup as bk
+            if bk.auto_backup_due(self.settings) and not getattr(self, "_auto_bk", None):
+                self._auto_bk = util.Task(self._auto_backup)
         self.boot_ok_mark(now)
 
     _boot_marked = False
+
+    def _auto_backup(self):
+        from ..recovery import backup as bk
+        try:
+            bk.create(False)
+            self.settings.set("backup.last", time.time(), defer=True)
+            bk.prune(self.settings["backup.keep"])
+        finally:
+            self._auto_bk = None
 
     def boot_ok_mark(self, now):
         """Tell the session supervisor that the UI started successfully (resets the crash counter)."""

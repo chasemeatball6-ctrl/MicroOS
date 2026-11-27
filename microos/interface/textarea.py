@@ -160,6 +160,15 @@ class TextArea:
             a, b = lines[self._line_of(lines, self.cur)]
             self.cur = b if b == len(t) or t[b - 1:b] != "\n" else b - 1
             return False
+        elif key == "v" and "ctrl" in k.mods:
+            from ..core import clipboard
+            clip = clipboard.paste()
+            self.text = t[:self.cur] + clip + t[self.cur:]
+            self.cur += len(clip)
+        elif key == "c" and "ctrl" in k.mods:
+            from ..core import clipboard
+            clipboard.copy(self.text)
+            return False
         elif key == "tab":
             self.text = t[:self.cur] + "    " + t[self.cur:]
             self.cur += 4

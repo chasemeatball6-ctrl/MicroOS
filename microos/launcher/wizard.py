@@ -84,14 +84,15 @@ class Wizard:
         # footer
         fy = screen.h - foot_h + ui.dp(10) - (sh.osk.height(ui) if sh.osk_visible() else 0)
         if self.i > 0 and page != "finish":
-            if ui.button("wiz:back", (pad, fy, ui.dp(96), ui.dp(40)), "Back", "text"):
+            if ui.button("wiz:back", (pad, fy, ui.dp(72), ui.dp(40)), "Back", "text"):
                 self.back()
         label = {"welcome": "Get started", "finish": "Start using MicroOS", "wifi": "Next", "pin": "Next"}.get(page, "Next")
         skip = page in ("wifi", "pin", "camera", "touch")
-        bw = ui.dp(150 if page != "finish" else 220)
+        narrow = screen.w < ui.dp(400)
+        bw = min(screen.w - 2 * pad, ui.dp(220)) if page == "finish" else ui.dp(110 if narrow else 150)
         if ui.button("wiz:next", (screen.w - pad - bw, fy, bw, ui.dp(40)), label):
             self._commit(page)
-        if skip and ui.button("wiz:skip", (screen.w - pad - bw - ui.dp(84), fy, ui.dp(80), ui.dp(40)), "Skip", "text"):
+        if skip and ui.button("wiz:skip", (screen.w - pad - bw - ui.dp(76), fy, ui.dp(72), ui.dp(40)), "Skip", "text"):
             self.next()
 
     def _commit(self, page):
@@ -223,14 +224,16 @@ class Wizard:
     def p_orientation(self, ui, body):
         s = self.shell.settings
         r = self.title(ui, body, "Screen orientation", "Choose how your screen is mounted. The layout reorganizes "
-                                                      "itself immediately. Change it later in quick settings.")
-        opts = [(0, "Normal"), (90, "90° right"), (180, "Upside down"), (270, "90° left")]
-        rh = ui.dp(48)
-        for k, (deg, name) in enumerate(opts):
-            if ui.row("wiz:o:%d" % deg, pygame.Rect(r.x, r.y + k * rh, r.w, rh), name, icon="rotate", trailing="radio",
-                      value=s["display.rotation"] == deg):
-                s.set("display.rotation", deg)
-        ui.label("Current layout: " + self.shell.metrics.describe(), r.x, r.y + 4 * rh + ui.dp(10), 11, ui.t["text3"], maxw=r.w)
+                                                      "itself immediately.")
+        rot = ui.segmented("wiz:rot", (r.x, r.y, r.w, ui.dp(40)), [(0, "0°"), (90, "90°"), (180, "180°"), (270, "270°")],
+                           s["display.rotation"])
+        if rot != s["display.rotation"]:
+            s.set("display.rotation", rot)
+        m = self.shell.metrics
+        ui.label("%s · %d × %d" % ("Portrait" if m.portrait else "Landscape", m.w, m.h), r.x, r.y + ui.dp(52), 13,
+                 ui.t["text"], True, maxw=r.w)
+        ui.label("Change it any time from quick settings or Settings > Rotation.", r.x, r.y + ui.dp(74), 11,
+                 ui.t["text3"], maxw=r.w)
 
     def p_touch(self, ui, body):
         t = ui.t

@@ -757,6 +757,14 @@ class UI:
                     cur = len(value)
                 elif key == "esc":
                     self.focus = None
+                elif key == "v" and "ctrl" in k.mods:
+                    from ..core import clipboard
+                    clip = clipboard.paste().replace("\n", " ")
+                    value = value[:cur] + clip + value[cur:]
+                    cur += len(clip)
+                elif key == "c" and "ctrl" in k.mods and not password:
+                    from ..core import clipboard
+                    clipboard.copy(value)
                 elif k.char and k.char not in "\n\t":
                     value = value[:cur] + k.char + value[cur:]
                     cur += len(k.char)
