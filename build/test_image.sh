@@ -97,6 +97,7 @@ done
 check "microos.service enabled" test -L "$R/etc/systemd/system/multi-user.target.wants/microos.service"
 check "microos-bootcfg enabled" test -L "$R/etc/systemd/system/sysinit.target.wants/microos-bootcfg.service"
 check "first-boot user wizard masked" test "$(readlink "$R/etc/systemd/system/userconfig.service")" = /dev/null
+check "systemd-firstboot masked (no console prompts)" test "$(readlink "$R/etc/systemd/system/systemd-firstboot.service")" = /dev/null
 check "default target multi-user" bash -c "readlink '$R/etc/systemd/system/default.target' | grep -q multi-user"
 check "logind: power key handled by MicroOS" grep -q "HandlePowerKey=ignore" "$R/etc/systemd/logind.conf.d/microos.conf"
 check "hardware watchdog configured" grep -q "RuntimeWatchdogSec" "$R/etc/systemd/system.conf.d/microos-watchdog.conf"

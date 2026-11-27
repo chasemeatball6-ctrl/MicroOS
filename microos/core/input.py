@@ -25,6 +25,7 @@ from ..rotation import transform
 from ..mouse.pointer import Pointer
 
 L = log.get("input")
+DEBUG = bool(__import__("os").environ.get("MOS_INPUT_DEBUG"))
 
 
 class Ev:
@@ -87,8 +88,13 @@ class InputManager:
         """Block up to timeout seconds; return a list of Ev."""
         if self.queue:
             timeout = 0
+        if DEBUG and time.monotonic() - getattr(self, "_hb", 0) > 30:
+            self._hb = time.monotonic()
+            L.info("input loop alive, devices: %s", self.evdev.describe() if self.evdev else "sdl")
         if self.evdev:
             for raw in self.evdev.read(timeout):
+                if DEBUG:
+                    L.info("raw input %s", raw)
                 self._raw(raw)
             if not self.use_sdl:
                 pygame.event.pump()
@@ -108,6 +114,8 @@ class InputManager:
                 time.sleep(min(timeout, 0.05))
         self._check_power_long()
         out, self.queue = self.queue, []
+        if DEBUG and out:
+            L.info("events %s", out)
         return out
 
     # ---- touch helpers ----------------------------------------------------

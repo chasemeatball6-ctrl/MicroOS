@@ -24,6 +24,7 @@ L = log.get("display")
 FBIOBLANK = 0x4611
 FB_BLANK_UNBLANK = 0
 FB_BLANK_POWERDOWN = 4
+FBIOGET_VSCREENINFO = 0x4600
 KDSETMODE = 0x4B3A
 KD_TEXT = 0
 KD_GRAPHICS = 1
@@ -73,6 +74,22 @@ class HeadlessBackend(Backend):
         self.blanked = off
 
 
+def fb_var_info(fd):
+    """Pixel layout from the kernel (struct fb_var_screeninfo): offsets/lengths of R, G, B and pan offset."""
+    import struct
+    buf = fcntl.ioctl(fd, FBIOGET_VSCREENINFO, bytes(160))
+    v = struct.unpack("20I", buf[:80])
+    return {"xoffset": v[4], "yoffset": v[5], "bpp": v[6],
+            "red": (v[8], v[9]), "green": (v[11], v[12]), "blue": (v[14], v[15]), "transp": (v[17], v[18])}
+
+
+def masks_from_var(var):
+    def m(off_len):
+        off, ln = off_len
+        return ((1 << ln) - 1) << off if ln else 0
+    return m(var["red"]), m(var["green"]), m(var["blue"]), 0
+
+
 def fb_info(fbdev):
     name = os.path.basename(fbdev)
     sysd = "/sys/class/graphics/%s" % name
@@ -109,13 +126,23 @@ class FBBackend(Backend):
         else:
             bpp = 32
             masks = (0xFF0000, 0x00FF00, 0x0000FF, 0)
-        self.fbsurf = pygame.Surface(self.size, 0, bpp, masks)
         self.fd = os.open(self.dev, os.O_RDWR)
+        self.base = 0
+        try:
+            var = fb_var_info(self.fd)
+            if var["bpp"] in (16, 24, 32) and var["red"][1] and var["green"][1] and var["blue"][1]:
+                bpp = var["bpp"]
+                masks = masks_from_var(var)
+            self.base = var["yoffset"] * info["stride"] + var["xoffset"] * bpp // 8
+            info["layout"] = "R%d:%d G%d:%d B%d:%d" % (var["red"] + var["green"] + var["blue"])
+        except OSError as e:
+            L.warning("FBIOGET_VSCREENINFO failed (%s) - assuming standard pixel layout", e)
+        self.fbsurf = pygame.Surface(self.size, 0, bpp, masks)
         self.length = info["stride"] * info["h"]
-        self.mm = mmap.mmap(self.fd, self.length, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+        self.mm = mmap.mmap(self.fd, self.base + self.length, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
         self.row_bytes = info["w"] * bpp // 8
-        L.info("framebuffer %s %dx%d %dbpp stride %d (%s)", self.dev, info["w"], info["h"],
-               bpp, info["stride"], info["driver"])
+        L.info("framebuffer %s %dx%d %dbpp stride %d %s (%s)", self.dev, info["w"], info["h"],
+               bpp, info["stride"], info.get("layout", ""), info["driver"])
 
     def _tty_graphics(self, on):
         # stop the text console from drawing over the UI
@@ -132,13 +159,14 @@ class FBBackend(Backend):
         buf = self.fbsurf.get_buffer().raw
         pitch = self.fbsurf.get_pitch()
         stride = self.info["stride"]
+        base = self.base
         if pitch == stride:
-            self.mm.seek(0)
-            self.mm.write(buf[:self.length])
+            self.mm[base:base + self.length] = buf[:self.length]
         else:
             rb = self.row_bytes
             for y in range(self.size[1]):
-                self.mm[y * stride:y * stride + rb] = buf[y * pitch:y * pitch + rb]
+                o = base + y * stride
+                self.mm[o:o + rb] = buf[y * pitch:y * pitch + rb]
 
     def blank(self, off):
         try:

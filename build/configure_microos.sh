@@ -44,6 +44,9 @@ install -d -m 755 /media/mos
 log "first-boot user wizard off, MicroOS services on"
 systemctl disable userconfig.service >/dev/null 2>&1 || true
 systemctl mask userconfig.service >/dev/null 2>&1 || true
+# systemd's own first-boot prompts (locale/keymap/timezone/root password) would wait on the
+# console before MicroOS starts; MicroOS asks these questions in its own wizard instead.
+systemctl mask systemd-firstboot.service >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 systemctl enable microos.service microos-bootcfg.service microos-splash.service microos-shutdown-splash.service
 systemctl set-default multi-user.target

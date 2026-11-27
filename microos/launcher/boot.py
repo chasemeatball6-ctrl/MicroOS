@@ -61,6 +61,14 @@ class BootSequence:
         self.report["display"] = "%s via %s" % (m.describe(), self.shell.backend.name)
 
     def _touch(self):
+        ev = self.shell.input.evdev
+        for _ in range(10):          # devices may still be appearing while udev settles
+            if ev is None:
+                break
+            ev.scan()
+            if ev.devices:
+                break
+            time.sleep(0.2)
         kinds = self.shell.input.kinds_present()
         self.report["input"] = sorted(kinds)
 
