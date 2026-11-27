@@ -27,7 +27,7 @@ DEFAULT = {
         [{"t": "widget", "k": "search", "w": 4, "h": 1}, {"t": "widget", "k": "clock", "w": 4, "h": 2},
          {"t": "app", "id": "camera"}, {"t": "app", "id": "gallery"}, {"t": "app", "id": "files"},
          {"t": "app", "id": "notes"}, {"t": "app", "id": "calculator"}, {"t": "app", "id": "clock"},
-         {"t": "app", "id": "weather"}, {"t": "app", "id": "music"}],
+         {"t": "app", "id": "weather"}, {"t": "app", "id": "store"}, {"t": "app", "id": "music"}],
         [{"t": "widget", "k": "calendar", "w": 2, "h": 2}, {"t": "widget", "k": "storage", "w": 2, "h": 1},
          {"t": "widget", "k": "wifi", "w": 2, "h": 1}, {"t": "widget", "k": "recents", "w": 4, "h": 1},
          {"t": "folder", "name": "Tools", "apps": ["qrscanner", "qrgen", "screenshot", "clipboard", "downloads"]},

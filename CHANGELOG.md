@@ -16,4 +16,7 @@
 * Power: screen timeout/dim/off, backlight or software dimming, power saving, low-memory mode, GPIO power button
 * Signed `.mosupd` updates with A/B app-layer versions and automatic rollback; apt system updates
 * Recovery: crash-restart supervisor, safe mode, graphical and text-mode recovery, backups, factory reset
+* MOS App Store: offline catalog (Screen Cast, Sketchpad, Unit Converter, Snake), `.mosapp` install from files, optional online catalog
+* Screen Cast: show a PC screen on the Pi from a browser, no PC install
+* Smaller image: unused kernels, PC Wi-Fi firmware, translations and manuals removed
 * Reproducible image build (`build/build_microos.sh`) with offline image test suite
