@@ -32,8 +32,8 @@ Full guide: [build/flash_instructions.md](build/flash_instructions.md) · First 
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `MicroOS-1.0.0.img.xz` | 611 MB | `aaa578322ea52a2f5e682371b09dba51a7665ccc3b88f26b4fa07d4516a53366` |
-| `MicroOS-1.0.0.img` | 3.5 GB (needs an 8 GB+ card) | `8611ada8fedae282675af06a53cd5c77ee05c21a5115fe997d699fe9c5bfee44` |
+| `MicroOS-1.0.0.img.xz` | 610 MiB | `77eb7fbcf45aaaa3cddb109828decc42943abff57a58745fdeca33f807073465` |
+| `MicroOS-1.0.0.img` | 3.5 GiB (needs an 8 GB+ card) | `fc4ae32986c08bf9bfb8231beb035deb61f92edec27b661ba6c8cee5f011c4c2` |
 
 Built by `build/build_microos.sh` from Raspberry Pi OS Lite 2026-10-06 (armhf). Image test suite:
 75/75 passed. **Not yet tested on physical Raspberry Pi Zero 2 W hardware** — see
