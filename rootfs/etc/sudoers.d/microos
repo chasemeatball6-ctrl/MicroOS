@@ -1,0 +1,3 @@
+# The MicroOS interface (user mos) may run only the validated helper as root.
+mos ALL=(root) NOPASSWD: /usr/lib/microos/bin/mos-priv
+Defaults!/usr/lib/microos/bin/mos-priv !requiretty

@@ -118,7 +118,7 @@ def save_boot_splash(shell):
             buf = fb.get_buffer().raw
             pitch = fb.get_pitch()
             stride = info["stride"]
-            name = "%s-%dx%d-%d.raw" % (kind, info["w"], info["h"], info["bpp"])
+            name = "%s.raw" % kind
             with open(os.path.join(out_dir, name + ".tmp"), "wb") as f:
                 if pitch == stride:
                     f.write(buf[:stride * info["h"]])
@@ -127,5 +127,7 @@ def save_boot_splash(shell):
                     for y in range(info["h"]):
                         f.write(buf[y * pitch:y * pitch + rb] + b"\0" * (stride - rb))
             os.replace(os.path.join(out_dir, name + ".tmp"), os.path.join(out_dir, name))
+        with open(os.path.join(out_dir, "target"), "w") as f:
+            f.write("%s %d %d %d\n" % (os.path.basename(be.dev), info["w"], info["h"], info["bpp"]))
     except OSError as e:
         L.info("splash not saved: %s", e)

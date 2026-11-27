@@ -1,0 +1,174 @@
+## MOS Camera
+USB webcam detection | V4L2 capture devices found automatically | C | USB camera
+Live preview | Scaled RGB preview via ffmpeg | C | USB camera
+Photo capture | Full-resolution JPEG | C | USB camera
+Video recording | MJPEG stream copied to MKV, or MJPEG AVI | C | USB camera
+Resolution selection | From the camera's reported sizes | C | USB camera
+Camera selection | Switch between several webcams | C | USB camera
+Preview rotation | 0, 90, 180, 270 | C | USB camera
+Mirror preview | Horizontal flip | C | USB camera
+Rotation applied to photos | Saved photos match the preview | C | USB camera
+Capture timer | 3 s or 10 s countdown | C | USB camera
+Flash animation | Visual shutter feedback | C | USB camera
+Photo thumbnail | Last photo shown, opens Gallery | C | USB camera
+Photo/video mode switch | Labels or swipe | C | USB camera
+Recording timer | Elapsed time with red dot | C | USB camera
+Fullscreen camera | Bars hidden | C | USB camera
+Adaptive controls | Side bar in landscape, bottom bar in portrait | C | USB camera
+Camera settings sheet | Resolution, camera, mirror, rotation, info | C | USB camera
+Format detection | MJPEG/YUYV via v4l2-ctl | C | USB camera
+Error messages | Busy, disconnected, missing ffmpeg | C | USB camera
+Automatic reconnection | Preview resumes when the webcam returns | C | USB camera
+Resource release | Camera process stopped when leaving the app | C | USB camera
+Camera permission | Global camera access switch | C | USB camera
+Camera status indicator | Status bar dot | C | USB camera
+Keyboard shutter | Space bar | C | Keyboard
+Exposure settle | Still capture waits for auto-exposure | C | USB camera
+Audio in videos | Recording sound with video | L | USB microphone
+Zoom | Digital zoom | L | USB camera
+CSI camera modules | libcamera cameras | L | CSI camera
+Burst mode | Multiple photos in a row | L | USB camera
+## MOS Gallery
+Photo grid | Thumbnails of Pictures, Downloads, Videos | C | -
+Albums | Filter by folder (Camera, Screenshots, ...) | C | -
+Disk thumbnail cache | Generated once in the background | C | microSD
+Lazy thumbnail loading | Only visible thumbnails requested | C | -
+Fullscreen viewer | Image fitted to screen | C | -
+Swipe between photos | Left/right swipe | C | Touch
+Arrow keys in viewer | Previous/next photo | C | Keyboard
+Double-tap zoom | Toggle 2.5x zoom | C | Touch
+Pinch zoom | Multitouch zoom | C | Multitouch panel
+Wheel zoom | Mouse wheel zooms | C | Mouse
+Pan when zoomed | Drag to move | C | Touch
+Rotate view | 90 degree steps | C | -
+Delete photo | With confirmation | C | -
+Set as wallpaper | From viewer menu | C | -
+Photo details | Path, size, date, dimensions | C | -
+Show in Files | Open containing folder | C | -
+Video items | Open in Video player | C | -
+Memory-bounded images | Large photos scaled to 2x screen | C | -
+Photo editing | Crop, filters | L | -
+Slideshow | Automatic slideshow | L | -
+## MOS Files
+Locations screen | Home and standard folders | C | -
+SD card summary | Free space with bar | C | microSD
+Directory browsing | List with dates and sizes | C | -
+Grid view | Icons and image thumbnails | C | -
+List/grid toggle | Per session | C | -
+Sorting | Name, date, size | C | -
+Hidden files toggle | Show dot files | C | -
+File search | Recursive name search, 300 results | C | -
+File previews | Image thumbnails in grid | C | -
+Open by type | Images, audio, video, text, packages | C | -
+Text detection | Unknown files opened as text when safe | C | -
+New folder | Prompt for a name | C | -
+New text file | Opens in Text Editor | C | -
+Rename | With collision check | C | -
+Copy | Clipboard of paths | C | -
+Cut and move | Move on paste | C | -
+Paste | Background copy with progress | C | -
+Name collision handling | (1), (2) suffixes | C | -
+Recursive copy | Folders copied with contents | C | -
+Delete | With confirmation, background | C | -
+Multi-select | Long-press then tap | C | Touch
+Select all | From menu | C | -
+Properties | Size, date, permissions | C | -
+Copy path | To clipboard | C | -
+Protected system paths | System folders can't be deleted or renamed | C | -
+Copy into itself prevented | Folder into its own subfolder blocked | C | -
+USB drive list | Removable drives with label, size, type | C | USB storage
+Automatic USB mounting | Drives mounted on insertion | C | USB storage
+Manual mount | Mount a listed partition | C | USB storage
+Safe removal | Unmount and power down the drive | C | USB storage
+FAT/exFAT/NTFS/ext4 drives | Supported filesystems | C | USB storage
+Downloads directory | Standard folder | C | -
+Pictures directory | Standard folder | C | -
+Videos directory | Standard folder | C | -
+Music directory | Standard folder | C | -
+Documents directory | Standard folder | C | -
+Backups directory | Standard folder | C | -
+Root filesystem browsing | Read-only system view | C | -
+Zip extraction | Unpack archives | L | -
+Network shares | SMB/NFS browsing | L | Wi-Fi
+## MOS Settings
+Settings categories | 25 categories | C | -
+Two-pane settings | Categories and page side by side on wide screens | C | -
+Single-pane settings | Page stack on small screens | C | -
+Settings search | Via drawer search index | C | -
+Appearance page | Theme, accent, icons, bars, animations | C | -
+Wallpapers page | Thumbnail grid | C | -
+Themes page | Presets | C | -
+Display page | Brightness, timeout, scaling, detected display | C | -
+Rotation page | Orientation and options | C | -
+Touchscreen page | Calibration, axes, gestures, test area | C | Touch
+Mouse page | Speed, size, buttons, scrolling | C | Mouse
+Keyboard page | OSK mode, sounds, shortcuts, test field | C | -
+Camera page | Access, defaults, device list | C | USB camera
+Sound page | Volume, sounds, test | C | Audio out
+Network page | Wi-Fi status, IPs, rename, sharing, SSH | C | Wi-Fi
+Bluetooth page | Opens Bluetooth manager | C | Bluetooth
+Storage page | Usage and shortcuts | C | microSD
+Applications page | App Manager, startup apps, hidden apps, layout reset | C | -
+Notifications page | DND, sounds, per-app switches, history | C | -
+Privacy page | Camera access, clear clipboard/history/caches/location | C | -
+Security page | PIN, Linux password, SSH | C | -
+Power page | Battery, saver, low memory, timeout, GPIO button, restart/shutdown | C | -
+Accessibility page | Text, contrast, magnifier, motion, pointer | C | -
+Updates page | Version, Update Center, auto check, server URL | C | -
+Backup page | Backup app, automatic backup, last backup | C | -
+Recovery page | Recovery tools, resets, factory reset, restart into modes | C | -
+System page | Name, language, time zone, time, wizard, restart UI | C | -
+About page | Logo, version, developer, device, version history | C | -
+Developer options | Hidden until version tapped 7 times | C | -
+Developer: backend choice | fb or kmsdrm | C | -
+Developer: logs shortcut | Opens system logs | C | -
+Developer: reload apps | Rescan installed apps | C | -
+Manual time setting | When offline | C | -
+Restart interface | Without rebooting Linux | C | -
+User profiles | Multiple users | L | -
+Locale formats | Region-specific date/number formats | L | -
+## MOS Browser
+URL bar | Type addresses | C | Internet
+Search from URL bar | Non-URLs searched with DuckDuckGo HTML | C | Internet
+Text-mode page rendering | Headings, paragraphs, lists, preformatted text | C | Internet
+Tappable links | Links open in the browser | C | Internet
+Link context menu | Open, copy, download | C | Internet
+Back and forward | History navigation | C | Internet
+Reload | Refresh the page | C | Internet
+Bookmarks | Add and open bookmarks | C | Internet
+Start page | Default bookmarks and explanation | C | -
+Charset handling | Decodes declared encodings | C | Internet
+Plain text pages | Shown preformatted | C | Internet
+Size limit | Pages truncated at 3 MB | C | -
+Download page | Hand off to Downloads | C | Internet
+Error page | Friendly message offline | C | -
+JavaScript | Script execution | U | -
+Full graphical rendering | CSS layout engine | U | -
+Images in pages | Inline images | L | Internet
+## MOS Notes
+Note list | Pinned first, newest next | C | -
+Note editor | Title and multi-line body | C | -
+Autosave | Every 5 s and on leaving | C | -
+Empty note cleanup | Blank notes deleted | C | -
+Search notes | Title and body | C | -
+Pin notes | Keep on top | C | -
+Note colours | Colour tag cycle | C | -
+Delete note | With confirmation | C | -
+Copy note | To clipboard | C | -
+Two-pane notes | List and editor side by side | C | -
+Offline storage | SQLite only | C | -
+Open from search | Drawer search opens a note | C | -
+Checklists | Tick-box notes | L | -
+Note sharing | Share as QR or file | L | -
+## MOS Calculator
+Standard keypad | Digits and operators | C | -
+Scientific keypad | sin, cos, tan, ln, log, sqrt, power, pi, e, %, factorial, abs | C | -
+Landscape scientific layout | Scientific keys beside keypad | C | -
+Live result preview | Result shown while typing | C | -
+Safe evaluator | AST evaluator without eval | C | -
+Auto-close brackets | Missing ) added | C | -
+Division by zero message | Clear error text | C | -
+Answer recall | ans key | C | -
+History | Last 20 calculations | C | -
+Keyboard input | Digits, operators, Enter, Backspace | C | Keyboard
+Unit conversion | Convert units | L | -

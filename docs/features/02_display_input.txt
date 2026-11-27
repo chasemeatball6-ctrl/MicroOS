@@ -1,0 +1,161 @@
+## Display engine
+Framebuffer backend | Draws straight into /dev/fbN via mmap | C | Display
+16-bit framebuffers | RGB565 output for SPI panels | C | SPI panel
+24-bit framebuffers | 24 bpp output | C | Display
+32-bit framebuffers | XRGB8888 output for HDMI | C | HDMI
+Stride-aware copying | Handles padded framebuffer lines | C | Display
+Automatic framebuffer choice | Prefers an SPI/DSI panel framebuffer over HDMI | C | Display
+Manual framebuffer choice | display.fb setting selects a device | C | Display
+KMS/DRM backend | Optional SDL kmsdrm fullscreen backend | P | HDMI
+Console graphics mode | Text console stopped from drawing over the UI | C | Display
+Framebuffer blanking | Screen off via FBIOBLANK | C | Display
+Display mode change detection | Re-checks the mode every 5 s and relayouts | C | Display
+Manual display re-detect | Settings button to re-read the display mode | C | Display
+Automatic resolution detection | Resolution read from the framebuffer | C | Display
+dp-based scaling | Density-independent units scaled from the short side | C | -
+Sub-linear scale | Bigger screens get more room, not just bigger widgets | C | -
+Layout classes | compact, normal and large | C | -
+Two-pane threshold | List and detail side by side on wide screens | C | -
+Portrait layouts | Vertical arrangements when height exceeds width | C | -
+Landscape layouts | Horizontal arrangements on wide screens | C | -
+320x240 support | Compact layout verified in simulation | C | Display
+480x320 support | Normal layout verified in simulation | C | Display
+320x480 support | Portrait layout verified in simulation | C | Display
+480x800 support | Tall portrait layout verified in simulation | C | Display
+800x480 support | Large landscape layout verified in simulation | C | Display
+800x600 support | Layout computed for 4:3 screens | C | Display
+1024x600 support | Large two-pane layout verified in simulation | C | Display
+1280x720 support | Supported mode, higher CPU cost | P | HDMI
+1920x1080 support | Works but slow to redraw on the Zero 2 W | P | HDMI
+User display scaling | Small, Default, Large, Larger | C | -
+Text size setting | Separate font scale | C | -
+Responsive buttons | Button sizes from dp and layout class | C | -
+Responsive menus | Menus sized to content and clamped to the screen | C | -
+Responsive app windows | Every app receives a content rect each frame | C | -
+Fullscreen apps | Camera, scanner and video hide the bars | C | -
+Software dimming | Black overlay dims screens without backlight control | C | Display
+Backlight brightness | sysfs backlight control where available | C | Backlight
+Backlight power off | bl_power used when turning the screen off | C | Backlight
+Screen saver | Moving dim clock instead of blanking | C | Display
+Magnifier | 2x lens following finger or pointer | C | Display
+FPS overlay | Developer frame-time overlay | C | -
+E-paper displays | Interactive UI on e-paper | U | -
+Hardware-accelerated compositing | GPU composited rendering | U | -
+Brightness for HDMI monitors | DDC/CI brightness control | U | HDMI
+## Rotation
+0 degree rotation | Native panel orientation | C | Display
+90 degree rotation | Clockwise quarter turn | C | Display
+180 degree rotation | Upside down | C | Display
+270 degree rotation | Counter-clockwise quarter turn | C | Display
+Software rotation | Canvas rotated during framebuffer copy, works on every panel | C | Display
+Manual rotation tile | Quick settings rotate button | C | -
+Rotation settings page | Choose any of the four orientations | C | -
+Rotation keyboard shortcut | Ctrl+Alt+R | C | Keyboard
+Rotation lock | Blocks accidental rotation from tile and shortcut | C | -
+Rotation persistence | Orientation applied from the first frame after reboot | C | -
+Wizard orientation step | Orientation chosen during setup | C | -
+Touch rotation transform | Touch mapped through the same rotation | C | Touch
+Mouse rotation handling | Mouse moves in the rotated frame | C | Mouse
+Rotation round-trip tests | Unit tests verify logical/physical maps | C | -
+Layout recalculation on rotation | All screens relayout immediately | C | -
+Automatic rotation sensor | Accelerometer-based auto rotate | U | -
+## Touch
+evdev touch input | Reads /dev/input touch devices directly | C | Touch
+Single-touch panels | ABS_X/ABS_Y + BTN_TOUCH devices | C | Touch
+Multitouch protocol B | Slot-based multitouch devices | C | Touch
+Absolute pointer devices | USB HID touch reporting as absolute mouse | C | Touch
+Touch hot-plug | Devices rescanned every 2 s | C | Touch
+Tap | Short touch activates | C | Touch
+Double tap | Two taps within the double-tap time | C | Touch
+Long press | Hold to open context menus | C | Touch
+Adjustable long press | 300 to 1000 ms | C | Touch
+Adjustable double tap | 200 to 600 ms | C | Touch
+Touch slop | Small movements still count as taps | C | Touch
+Drag | Press and move gestures | C | Touch
+Swipe velocity | Release velocity measured for flings | C | Touch
+Kinetic scrolling | Lists keep moving after a fling | C | Touch
+Nested scroll capture | Drags handed to the matching scroll container | C | Touch
+Horizontal scrolling | Chips, recents and pages scroll sideways | C | Touch
+Pinch gesture | Two-finger scale events | C | Multitouch panel
+Pinch zoom in Gallery | Photos zoom with pinch | C | Multitouch panel
+Gesture cancel on second finger | Avoids accidental taps during pinch | C | Multitouch panel
+Touch calibration | Five-point least-squares affine calibration | C | Touch
+Calibration after rotation | Calibration done in physical panel space | C | Touch
+Calibration cancel by touch | Cancel works even while calibrating | C | Touch
+Calibration reset | Return to identity transform | C | Touch
+Swap X and Y | Fix panels with swapped axes | C | Touch
+Invert X | Fix mirrored horizontal axis | C | Touch
+Invert Y | Fix mirrored vertical axis | C | Touch
+Touch follows rotation toggle | For panels not attached to the display | C | Touch
+Show touches | Circle drawn at the touch point | C | Touch
+Touch test area | Live gesture recognition test in Settings | C | Touch
+Touch screen detection in wizard | Wizard reports whether touch was found | C | Touch
+Press feedback | Buttons and icons react to presses | C | Touch
+Touch-friendly targets | Minimum 40-44 dp targets | C | Touch
+Edge back gesture | Swipe in from left or right edge | C | Touch
+Palm rejection | Rejecting large contacts | U | -
+Pressure sensitivity | Using touch pressure | U | -
+## Mouse
+evdev mouse input | Relative USB/Bluetooth mice | C | Mouse
+Software pointer | Pointer drawn by MicroOS | C | Mouse
+Pointer hides on touch | Pointer disappears when touch is used | C | Mouse
+Pointer size | 0.6x to 2.5x | C | Mouse
+Pointer speed | 0.3x to 3x | C | Mouse
+Pointer acceleration | Faster movement travels further | C | Mouse
+Left click | Same as tap | C | Mouse
+Right click menus | Right click opens context menus | C | Mouse
+Middle click back | Middle button goes back | C | Mouse
+Scroll wheel | Scrolls the list under the pointer | C | Mouse
+Horizontal wheel | Tilt wheel scrolls sideways | C | Mouse
+Natural scrolling | Reverse wheel direction | C | Mouse
+Left-handed mode | Swap left and right buttons | C | Mouse
+Hover highlight | Buttons, rows and icons highlight on hover | C | Mouse
+Drag and drop | Drag icons and sliders with the mouse | C | Mouse
+Scrollbars on hover | Scroll indicator visible while using a mouse | C | Mouse
+Simultaneous touch and mouse | Both active at once | C | Touch + Mouse
+Mouse hot-plug | Mouse can be connected any time | C | Mouse
+Mouse cursor themes | Alternative pointer artwork | L | Mouse
+## Keyboard and gamepad
+evdev keyboard input | USB keyboards read directly | C | Keyboard
+US keyboard layout | Letters, digits, symbols with Shift | C | Keyboard
+Caps Lock | Toggles capitals | C | Keyboard
+Keypad keys | Numeric keypad supported | C | Keyboard
+Focus navigation | Tab and arrows move a highlight | C | Keyboard
+Focus ring | Accent outline on the focused control | C | Keyboard
+Enter to activate | Enter or Space presses the focused control | C | Keyboard
+Esc for back | Esc goes back everywhere | C | Keyboard
+Super for home | Windows key returns home | C | Keyboard
+Menu key for shade | Opens notifications and quick settings | C | Keyboard
+Page keys | Page Up/Down scroll and change pages | C | Keyboard
+Print Screen | Takes a screenshot | C | Keyboard
+Media volume keys | Volume up, down, mute | C | Keyboard
+Brightness keys | Brightness up and down | C | Keyboard
+Copy and paste shortcuts | Ctrl+C and Ctrl+V in text fields | C | Keyboard
+Save shortcut | Ctrl+S in Text Editor | C | Keyboard
+Calculator typing | Type expressions on a keyboard | C | Keyboard
+Keyboard hot-plug | Keyboard can be connected any time | C | Keyboard
+Gamepad navigation | D-pad moves focus, A selects, B goes back | C | Gamepad
+Gamepad hat axes | Hat-based D-pads supported | C | Gamepad
+Gamepad home and recents | Start and Select buttons | C | Gamepad
+Power key handling | Keyboard or GPIO power key opens power menu | C | GPIO button
+Long power key press | 3 s hold shuts down safely | C | GPIO button
+Non-US keyboard layouts | Other physical layouts | L | Keyboard
+Analog stick navigation | Using analog sticks for focus | L | Gamepad
+Gamepad game API | Game controller access for apps | L | Gamepad
+## On-screen keyboard
+Virtual keyboard | Full QWERTY on-screen keyboard | C | Touch
+Automatic keyboard | Appears for touch input, hides for physical typing | C | Touch
+Always or never keyboard | Settings override | C | -
+Shift and caps lock | Single shift, double for caps | C | Touch
+Symbol pages | Two pages of symbols | C | Touch
+Number row on tall screens | Extra row in portrait | C | Touch
+Compact keyboard | Shorter keys on tiny landscape screens | C | Touch
+Navigation bar hidden for keyboard | Gives tiny screens more room | C | Touch
+Key preview bubble | Pressed key shown above the finger | C | Touch
+Backspace repeat | Hold to delete repeatedly | C | Touch
+Hide keyboard key | Dismiss without losing text | C | Touch
+Key click sound | Optional | C | Audio out
+Keyboard test field | Try the keyboard in Settings | C | -
+Content resizes above keyboard | Apps get a smaller content area | C | -
+Word suggestions | Predictive text | L | -
+Swipe typing | Gesture typing | U | -

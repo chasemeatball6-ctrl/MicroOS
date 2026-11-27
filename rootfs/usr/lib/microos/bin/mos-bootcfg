@@ -1,0 +1,53 @@
+#!/bin/bash
+# Runs as root early at every boot (microos-bootcfg.service).
+#  * microos-wifi.txt on the boot partition -> NetworkManager connection (then deleted)
+#  * microos-recovery on the boot partition -> recovery mode
+#  * microos-safe on the boot partition     -> safe mode for this boot
+#  * one-shot safe mode requested from the UI
+#  * Wi-Fi radio unblocked (Raspberry Pi OS blocks it until a country is set)
+#  * removes a one-time forced filesystem check flag after it ran
+BOOT=/boot/firmware
+STATE=/var/lib/microos
+RUN=/run/microos
+mkdir -p "$RUN" "$STATE"
+chown mos:mos "$RUN" "$STATE" 2>/dev/null
+
+if [ -f "$BOOT/microos-recovery" ]; then
+    touch "$STATE/recovery-mode"
+    rm -f "$BOOT/microos-recovery"
+fi
+if [ -f "$STATE/safe-mode-once" ] || [ -f "$BOOT/microos-safe" ]; then
+    touch "$RUN/safe-mode"
+    rm -f "$STATE/safe-mode-once" "$BOOT/microos-safe"
+fi
+if grep -q "fsck.mode=force" "$BOOT/cmdline.txt" 2>/dev/null; then
+    sed -i 's/ fsck.mode=force//' "$BOOT/cmdline.txt"
+fi
+
+rfkill unblock wifi 2>/dev/null
+rfkill unblock bluetooth 2>/dev/null
+
+WIFI="$BOOT/microos-wifi.txt"
+if [ -f "$WIFI" ]; then
+    tr -d '\r' < "$WIFI" > "$RUN/wifi.txt"
+    SSID=$(sed -n 's/^SSID=//p' "$RUN/wifi.txt" | head -n1)
+    PASS=$(sed -n 's/^PASSWORD=//p' "$RUN/wifi.txt" | head -n1)
+    COUNTRY=$(sed -n 's/^COUNTRY=//p' "$RUN/wifi.txt" | head -n1)
+    rm -f "$RUN/wifi.txt"
+    if [ -n "$COUNTRY" ] && command -v raspi-config >/dev/null; then
+        raspi-config nonint do_wifi_country "$COUNTRY" >/dev/null 2>&1
+    fi
+    if [ -n "$SSID" ]; then
+        f="/etc/NetworkManager/system-connections/microos-$(echo "$SSID" | tr -cd 'A-Za-z0-9_-').nmconnection"
+        {
+            echo "[connection]"; echo "id=$SSID"; echo "type=wifi"; echo "autoconnect=true"
+            echo "[wifi]"; echo "mode=infrastructure"; echo "ssid=$SSID"
+            if [ -n "$PASS" ]; then echo "[wifi-security]"; echo "key-mgmt=wpa-psk"; echo "psk=$PASS"; fi
+            echo "[ipv4]"; echo "method=auto"; echo "[ipv6]"; echo "method=auto"
+        } > "$f"
+        chmod 600 "$f"
+        nmcli connection reload >/dev/null 2>&1
+    fi
+    rm -f "$WIFI"
+fi
+exit 0

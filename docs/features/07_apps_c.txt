@@ -1,0 +1,204 @@
+## MOS Downloads
+URL download | HTTP/HTTPS to Downloads | C | Internet
+Progress | Bytes, total, rate | C | Internet
+Cancel download | Partial file removed | C | Internet
+Unique file names | No overwriting | C | -
+Download history | Stored in SQLite | C | -
+Re-download | From history | C | Internet
+Copy link | From history | C | -
+Show in Files | From history | C | -
+Completion notification | With file name | C | -
+Resume interrupted downloads | HTTP range resume | L | Internet
+## MOS Text Editor
+Open text files | Up to 2 MB | C | -
+Edit with wrapping | Word-wrapped text area | C | -
+Cursor movement | Arrows, Home, End, tap to place | C | -
+Save | Atomic save with fsync | C | microSD
+Save as | Choose path | C | -
+New document | Blank buffer | C | -
+Unsaved changes marker | Dot in title | C | -
+Discard confirmation | Back with unsaved edits asks | C | -
+Autosave copy on close | .autosave recovery file | C | -
+Recent files | Ten most recent | C | -
+Monospace toggle | Monospace or proportional | C | -
+Tab key | Inserts four spaces | C | Keyboard
+Clipboard | Ctrl+C copies, Ctrl+V pastes | C | Keyboard
+Syntax highlighting | Coloured code | L | -
+Find and replace | Search within file | L | -
+## MOS Contacts
+Contact list | Alphabetical with letter headers | C | -
+Favourites | Shown first | C | -
+Search contacts | Name, phone, email | C | -
+Add contact | Name, phone, email, notes | C | -
+Edit contact | Same form | C | -
+Delete contact | With confirmation | C | -
+Contact details | Avatar initial and fields | C | -
+Share as QR vCard | Opens QR Generator | C | -
+Two-pane contacts | List and details side by side | C | -
+Calling or messaging | Phone functions | U | -
+vCard import | Import .vcf files | L | -
+## MOS Weather
+City search | open-meteo geocoding | C | Internet
+Current conditions | Temperature, description, humidity, wind | C | Internet
+Seven-day forecast | Max/min, description, rain chance | C | Internet
+Units | Metric or imperial | C | -
+Cached forecast | Saved to disk for widget and offline viewing | C | -
+Refresh on open | If older than 30 minutes | C | Internet
+Forget location | Privacy setting | C | -
+Internet dependency label | Clearly marked | C | -
+Hourly forecast | Hour-by-hour | L | Internet
+## MOS Screenshot
+Screenshot now | Saved as PNG | C | -
+Delayed screenshot | 3, 5 or 10 s | C | -
+Screenshot from quick settings | Tile | C | -
+Screenshot key | Print Screen | C | Keyboard
+Screenshots folder | Pictures/Screenshots | C | -
+Recent screenshots list | Opens Gallery | C | -
+Screen recording | 5 fps MJPEG AVI | C | -
+Stop recording | From the app | C | -
+Recording indicator | Red dot | C | -
+Recording stops on resize | Avoids corrupt files | C | -
+Audio in recordings | Recording sound | U | -
+## MOS App Manager
+Installed apps list | System and third-party sections | C | -
+App search | Filter by name | C | -
+App details | Icon, version, category, description | C | -
+App size | Module or folder size | C | -
+Launch | Open from details | C | -
+Force stop | Close a running app | C | -
+Restart app | Stop and relaunch | C | -
+Permissions | Camera, internet, audio needs listed | C | -
+Camera permission toggle | Global switch | C | -
+Hide/show in drawer | Per app | C | -
+Favourites | Per app | C | -
+Per-app notifications | Mute switch | C | -
+Crash information | Last crashes with tracebacks | C | -
+Clear crash log | Per app | C | -
+Running apps tab | Stop background apps | C | -
+Install .mosapp | Native third-party app packages | C | -
+Package validation | Manifest, id, module, safe paths | C | -
+Uninstall third-party apps | Removes app folder | C | -
+Linux package search | apt-cache search | C | -
+Linux package install | apt via validated helper | C | Internet
+Linux package removal | Only packages installed through MicroOS | C | -
+Native vs Linux distinction | Separate tabs and labels | C | -
+Android APK support | Running Android apps | U | -
+App store | Online catalogue | L | Internet
+App sandboxing | Per-app isolation | L | -
+## MOS Update Center
+Current version | Name and number | C | -
+Update index check | JSON index from a configured server | C | Internet
+No default server | Never contacts a server unless configured | C | -
+Available version | With release notes | C | Internet
+Download update | With progress | C | Internet
+Download checksum | SHA-256 from the index | C | -
+Signature verification | Ed25519 via OpenSSL | C | -
+Per-file checksums | Every payload file verified | C | -
+Extra-file rejection | Unlisted files refused | C | -
+Unsafe path rejection | No absolute paths, .., links or devices | C | -
+Minimum version check | min_version enforced | C | -
+Root re-verification | Helper verifies a private copy again | C | -
+Side-by-side install | New version beside the running one | C | microSD
+Atomic switch | current symlink replaced atomically | C | -
+Write verification | Installed files re-hashed | C | -
+Update progress | Stage labels and progress bar | C | -
+Update screen | Installing update screen | C | Display
+Restart after update | Interface restarts on new version | C | -
+Automatic rollback | After 3 failed starts | C | -
+Update confirmation | Recorded after 30 s stable | C | -
+Manual rollback | Previous version | C | -
+Factory version kept | 1.0.0 always available | C | -
+Version pruning | Old versions removed | C | microSD
+Update history | Install, rollback, results | C | -
+Offline install | .mosupd from Downloads or USB | C | -
+Open package from Files | Tap .mosupd | C | -
+System package updates | apt full-upgrade via helper | C | Internet
+Bootloader never touched | Only the app layer is updated | C | -
+Update package builder | make_update.sh signs packages | C | -
+Signing key management | Keys generated per build, private key never shipped | C | -
+Automatic update checks | Scheduled checks | P | Internet
+Delta updates | Binary diffs | L | -
+Kernel/firmware OTA | Updating the boot partition | U | -
+## MOS Backup
+Settings and data backup | Config, home layout, database | C | -
+Full backup | Plus Documents, Pictures, Music, Videos | C | microSD
+Backup to USB | Choose a mounted drive | C | USB storage
+Consistent database copy | SQLite online backup API | C | -
+Restore backup | With confirmation | C | -
+Safe restore | Unsafe archive entries refused | C | -
+Previous config kept | config.old before restore | C | -
+Interface restart after restore | Loads restored data | C | -
+Delete backups | With confirmation | C | -
+Automatic weekly backup | Settings and data | C | -
+Backup retention | Keep newest N | C | -
+Last backup time | Shown | C | -
+Encrypted backups | Password-protected archives | L | -
+## MOS Recovery
+Recovery app | Diagnostics and repair inside MicroOS | C | -
+Graphical recovery mode | Boot straight into Recovery | C | Display
+Recovery by boot flag | microos-recovery file on boot partition | C | -
+Recovery from power menu | Restart into recovery | C | -
+Automatic recovery entry | After repeated failures | C | -
+Text-mode recovery | Keyboard-only curses menu | C | Keyboard
+Recovery over SSH | Text menu via SSH | C | Wi-Fi
+Safe mode | Default theme, no startup apps, one boot | C | -
+Safe mode by boot flag | microos-safe file | C | -
+Startup diagnosis | Failure counter, last error, failed services | C | -
+Disk diagnostics | Usage by mount and folder | C | -
+Memory diagnostics | Totals and top processes | C | -
+Display diagnostics | Framebuffers, connectors, backlights | C | Display
+Input diagnostics | Touch, mouse, keyboard devices | C | -
+USB diagnostics | Devices and storage | C | -
+Camera diagnostics | Formats per camera | C | USB camera
+Network diagnostics | IPs, NM state, gateway ping, DNS | C | Wi-Fi
+System logs | Journal for this boot | C | -
+Copy reports | To clipboard | C | -
+Repair app configuration | Validate settings/layout, DB integrity, clear caches | C | -
+Reset interface settings | Theme, scaling, input, layout | C | -
+Restore default theme | Theme only | C | -
+Reset all settings | Files kept | C | -
+Reinstall MicroOS | Switch back to factory app layer | C | -
+Factory reset | Erase user data, networks, pairings, password | C | -
+Schedule filesystem check | fsck.mode=force once | C | microSD
+Leave recovery | Restart normally, safe mode, shut down | C | -
+Root shell from recovery | Text menu option | C | Keyboard
+Memory test | Full RAM test | L | -
+## MOS File Sharing
+Local web file server | Standard-library HTTP server | C | Wi-Fi
+Folder browsing | Downloads, Pictures, Videos, Music, Documents | C | Wi-Fi
+File downloads | From any browser | C | Wi-Fi
+Uploads to Downloads | Multipart upload form | C | Wi-Fi
+Upload notification | File received | C | Wi-Fi
+Access PIN | Random 6-digit PIN per session | C | -
+PIN cookie | Remembered in the browser session | C | -
+Path confinement | No access outside shared folders | C | -
+QR code access | Scan to open | C | Wi-Fi
+Address and PIN display | Shown in the app | C | Wi-Fi
+Persistent notification | While sharing is on | C | -
+Resume after reboot | Restarts if it was on | C | -
+Remote system monitoring | Status page and status.json | C | Wi-Fi
+Plain-HTTP warning | Shown in the app | C | -
+HTTPS | Encrypted sharing | L | -
+SMB sharing | Windows network shares | L | Wi-Fi
+## MOS Clipboard
+Clipboard history | Last 50 items | C | -
+Pin items | Pinned items kept | C | -
+Copy again | From history | C | -
+Add text manually | Type and copy | C | -
+Make QR from item | Opens QR Generator | C | -
+Open in Notes | Creates a note | C | -
+Delete item | Per item | C | -
+Clear history | Keeps pinned | C | -
+Duplicate suppression | Same text not stored twice in a row | C | -
+## MOS Device Information
+Device model | From device tree | C | Pi Zero 2 W
+Architecture and memory | armv7l and RAM | C | -
+SoC temperature | Current | C | Pi Zero 2 W
+SD card size | Capacity | C | microSD
+Software versions | MicroOS, base, kernel, Python, pygame | C | -
+Display information | Resolution, rotation, layout, output, backlight | C | Display
+Input devices | Name and type | C | -
+Cameras | Name and device node | C | USB camera
+USB devices | Product, vendor, IDs | C | -
+Network information | Hostname, IPs, radios | C | -
+Copy report | To clipboard | C | -

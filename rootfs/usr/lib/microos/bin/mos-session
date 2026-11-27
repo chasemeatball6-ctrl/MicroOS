@@ -1,0 +1,68 @@
+#!/bin/bash
+# MicroOS session supervisor - started by microos.service as user "mos" on tty1.
+#
+#  * picks the start mode: normal / firstboot / safe (one boot) / recovery
+#  * counts interface start failures; the UI clears the counter after it has
+#    run stably for 30 s (writes /run/microos/ui-ok)
+#  * after 3 failed starts following an update: automatic rollback to the
+#    previous MicroOS version
+#  * after 3 failed starts otherwise: graphical recovery mode
+#  * if even recovery mode cannot start: text-mode recovery menu (keyboard)
+# systemd restarts this script whenever it exits (Restart=always), so the
+# Linux system always stays up and keeps trying to bring the interface back.
+
+STATE=/var/lib/microos
+RUN=/run/microos
+ROOT=/usr/lib/microos/current
+PRIV="sudo -n /usr/lib/microos/bin/mos-priv"
+mkdir -p "$RUN" 2>/dev/null
+fails=$(cat "$STATE/ui-failures" 2>/dev/null || echo 0)
+[[ "$fails" =~ ^[0-9]+$ ]] || fails=0
+
+mode=normal
+[ -f "$RUN/safe-mode" ] && mode=safe
+[ -f "$STATE/recovery-mode" ] && mode=recovery
+
+if [ "$fails" -ge 3 ] && [ "$mode" != recovery ]; then
+    if [ -f "$STATE/update-pending.json" ]; then
+        echo "MicroOS: interface failed $fails times after an update - rolling back" >&2
+        $PRIV rollback-auto
+        echo 0 > "$STATE/ui-failures"
+        fails=0
+    else
+        echo "MicroOS: interface failed $fails times - entering recovery mode" >&2
+        $PRIV recovery-enter
+        mode=recovery
+    fi
+fi
+
+if [ "$mode" = recovery ] && [ "$fails" -ge 6 ]; then
+    echo "MicroOS: graphical recovery is not starting - text recovery menu" >&2
+    echo 0 > "$STATE/ui-failures"
+    $PRIV recovery-tui
+    rc=$?
+    # 3 = user asked to try the graphical interface again
+    exit 0
+fi
+
+echo $((fails + 1)) > "$STATE/ui-failures"
+rm -f "$RUN/ui-ok"
+
+export PYTHONPATH="$ROOT"
+export PYTHONDONTWRITEBYTECODE=1
+export HOME=/home/mos
+export SDL_AUDIODRIVER=alsa
+export MOS_MODE="$mode"
+backend=$(python3 -c "import json;print(json.load(open('/home/mos/.config/microos/settings.json')).get('display.backend','auto'))" 2>/dev/null || echo auto)
+cd "$ROOT" || exit 1
+
+python3 -m microos --backend "${backend:-auto}" --mode "$mode"
+rc=$?
+
+if [ $rc -eq 0 ] || [ -f "$RUN/ui-ok" ]; then
+    echo 0 > "$STATE/ui-failures"
+else
+    tail -n 60 /home/mos/.local/share/microos/microos.log > "$STATE/last-failure.log" 2>/dev/null
+    echo "MicroOS: interface exited with code $rc (attempt $((fails + 1)))" >&2
+fi
+exit $rc

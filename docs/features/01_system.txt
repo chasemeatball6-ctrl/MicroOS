@@ -1,0 +1,97 @@
+# Format:  name | description | status | hardware
+# status: C = Complete, P = Partially complete, L = Planned, U = Unsupported
+## Boot and image
+Bootable SD image | Raw .img for the Pi Zero 2 W built from the pinned Raspberry Pi OS Lite armhf base | C | microSD
+Compressed image | .img.xz produced with xz -9 | C | -
+SHA-256 checksums | Checksums for .img and .img.xz | C | -
+Raspberry Pi Imager compatibility | Image selectable through Use custom in Imager | C | -
+Imager repository JSON | os_list_microos.json entry for a custom Imager repository | C | -
+Pinned base image | Base image URL and SHA-256 fixed in build/config.env | C | -
+Base image verification | Build aborts if the base image checksum does not match | C | -
+Reproducible build script | build_microos.sh runs tests, build, image tests, compression | C | -
+Dependency installer | install_dependencies.sh installs build-host tools | C | -
+Chroot configuration | configure_microos.sh configures the image under ARM emulation | C | -
+Kernel package hold | Kernel/firmware packages held during the build so boot files stay consistent | C | -
+Root filesystem shrinking | Image shrunk to used size plus slack after the build | C | -
+First-boot filesystem expansion | Root partition expanded to the full card on first boot (Raspberry Pi OS) | C | microSD
+Quiet kernel boot | quiet, loglevel=3, logo hidden, cursor hidden | C | Display
+Console moved off tty1 | Kernel console on tty3 so tty1 stays clean for MicroOS | C | Display
+Rainbow splash disabled | disable_splash=1 in config.txt | C | Display
+Early boot splash | Pre-rendered MicroOS frame painted from a systemd unit before Python starts | C | Display
+Boot animation | Logo scale-in, glow pulse, loading bar with sweep | C | Display
+Boot status text | Shows MICROOS, tagline and MOS SYSTEM INITIALIZING | C | Display
+Real boot steps | Display, touch, USB, camera and service checks run during the animation | C | -
+Boot report log | Detected hardware written to the log at boot | C | -
+Startup sound | Optional generated startup chime, off by default | C | Audio out
+Shutdown screen | Shutting down screen drawn before poweroff | C | Display
+Restart screen | Restarting screen drawn before reboot | C | Display
+Recovery screen | Recovery screen artwork | C | Display
+Update screen | Installing update screen | C | Display
+Error screen | Something went wrong screen artwork | C | Display
+Shutdown splash service | Splash repainted by systemd late in shutdown | C | Display
+Splash per display mode | Splash files regenerated for the current resolution and depth | C | Display
+Boot partition README | MICROOS-README.txt explains boot-partition flags | C | -
+Boot partition label | FAT partition labelled MICROOS | C | -
+pi-gen stage | Alternative pi-gen stage provided (not used for shipped image) | P | -
+Offline image test suite | test_image.sh runs about 70 checks on the built image | C | -
+In-image UI test | Interface booted headless inside the image under ARM emulation | C | -
+Boot time measurement on hardware | Measured boot time on a real Pi Zero 2 W | L | Pi Zero 2 W
+Secure boot | Signed boot chain | U | -
+Multi-board images | Images for other Pi models | U | -
+## System services
+MicroOS systemd service | Interface runs as microos.service on tty1 | C | -
+Unprivileged interface | Interface runs as user mos, not root | C | -
+Session supervisor | mos-session chooses mode and counts failed starts | C | -
+Automatic interface restart | systemd restarts the interface 2 s after any exit | C | -
+Unlimited restart attempts | StartLimitIntervalSec=0 so the interface is never abandoned | C | -
+Failure escalation | Repeated failures lead to rollback, then recovery, then text recovery | C | -
+Stable-run marker | UI reports healthy after 30 s and resets the failure counter | C | -
+Hardware watchdog | systemd RuntimeWatchdogSec=15 reboots a hung system | C | Pi Zero 2 W
+Boot configuration service | microos-bootcfg handles boot-partition files each boot | C | -
+Journald limits | Persistent journal capped at 32 MB | C | microSD
+Disabled background timers | apt-daily, man-db and EEPROM update disabled | C | -
+Default target | multi-user.target, no display manager | C | -
+First-boot user wizard disabled | Raspberry Pi OS userconfig masked | C | -
+Privileged helper | mos-priv validates every root action | C | -
+Sudo whitelist | mos may run only mos-priv as root | C | -
+Logind power key policy | Short press to MicroOS, long press powers off | C | GPIO button
+zram swap | Compressed RAM swap from Raspberry Pi OS rpi-swap | C | -
+GPU memory reduction | gpu_mem=64 leaves more RAM for apps | C | -
+Interface memory guard | MemoryHigh=300M on the interface service | C | -
+OOM protection | OOMScoreAdjust keeps the interface alive under memory pressure | C | -
+Interface priority | Nice=-5 for responsive input | C | -
+Time sync | NTP via systemd-timesyncd when online | C | Wi-Fi
+Hostname service | Device name applied as hostname | C | -
+mDNS name | name.local on the network via avahi | C | Wi-Fi
+Release file | /etc/microos-release with version and build info | C | -
+Login banner | /etc/issue and motd identify MicroOS | C | -
+SSH maintenance switch | SSH off by default, enabled from Settings or ssh file | C | Wi-Fi
+## Architecture and code
+Modular package layout | core, display, rotation, touch, mouse, interface, launcher, apps, services | C | -
+Lazy app loading | App modules imported on first launch only | C | -
+App registry | Central catalogue with metadata, categories and needs | C | -
+Third-party app discovery | Apps found in ~/.local/share/microos/apps | C | -
+Separation of boot and UI | Boot handled by systemd units, UI is a separate process | C | -
+Immediate-mode toolkit | All screens recomputed from state each frame | C | -
+Event-driven rendering | Frames drawn only on input, animation or timers | C | -
+Frame rate cap | 30 fps during animations, 20 fps in power saving | C | -
+Move coalescing | Consecutive pointer moves merged to avoid lag | C | -
+Thread-safe wakeups | Background tasks wake the main loop safely | C | -
+Background task helper | Task objects for blocking work with polled results | C | -
+Settings store | Flat key/value settings with defaults | C | -
+Atomic settings writes | write, fsync, rename, fsync dir | C | microSD
+Deferred settings saves | Slider changes batched before writing | C | microSD
+Corrupt settings handling | Damaged file moved aside, defaults used | C | -
+SQLite database | Notes, contacts, events, alarms, notifications, clipboard, downloads, crashes | C | -
+WAL journal | Database survives power loss | C | microSD
+Logging | Journal plus rotating log file | C | -
+Simulator window | Run MicroOS in a desktop window for development | C | -
+Headless backend | Automated tests and screenshots without a display | C | -
+Scripted test driver | Synthetic touch, mouse and key events drive the real shell | C | -
+Unit tests | 25 tests for maths, settings, updates, backup, parsers | C | -
+App smoke test | Every app at seven resolutions and orientations | C | -
+Shell UI test | Lock, PIN, drawer, shade, recents, folders, wizard at five sizes | C | -
+Electron-free | No browser engine or desktop environment | C | -
+Python bytecode precompiled | .pyc generated at build time for faster start | C | -
+Hardware test suite on device | Automated tests running on a real Pi Zero 2 W | L | Pi Zero 2 W
+Translations framework | Translated interface strings | L | -

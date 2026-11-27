@@ -116,7 +116,12 @@ class App(BaseApp):
 
     def _spawn(self, cols, rows):
         self.screen = Screen(cols, rows)
-        pid, fd = pty.fork()
+        try:
+            pid, fd = pty.fork()
+        except OSError as e:
+            self.screen.feed("Cannot start a shell: %s\n" % e)
+            self.dead = True
+            return
         if pid == 0:
             env = dict(os.environ)
             env.update({"TERM": "vt100", "COLUMNS": str(cols), "LINES": str(rows), "PS1": r"\u@\h:\w$ ",

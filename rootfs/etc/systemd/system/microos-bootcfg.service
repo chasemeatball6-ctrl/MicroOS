@@ -1,0 +1,14 @@
+[Unit]
+Description=MicroOS boot configuration (Wi-Fi file, recovery/safe flags)
+DefaultDependencies=no
+After=local-fs.target boot-firmware.mount
+Before=NetworkManager.service microos.service sysinit.target
+ConditionPathExists=/usr/lib/microos/bin/mos-bootcfg
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/microos/bin/mos-bootcfg
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

@@ -50,6 +50,11 @@ class App(BaseApp):
                 self.notify("Wi-Fi connected", "")
             self.conn = None
             self.refresh()
+        st_ = getattr(self, "share_task", None)
+        if st_ and st_.done:
+            self.share_task = None
+            self.shell.launch("qrgen", {"text": st_.result or ""})
+            return
         if not util.have("nmcli"):
             ui.empty(content, "wifi_off", "NetworkManager not available", "Wi-Fi management needs the network-manager package.")
             return
@@ -112,9 +117,4 @@ class App(BaseApp):
     def _share(self, ssid):
         def run():
             return wifi.qr_payload(ssid, wifi.password(ssid) or "")
-        tk = util.Task(run)
-        import time
-        t0 = time.time()
-        while not tk.done and time.time() - t0 < 5:
-            time.sleep(0.05)
-        self.shell.launch("qrgen", {"text": tk.result or ""})
+        self.share_task = util.Task(run)

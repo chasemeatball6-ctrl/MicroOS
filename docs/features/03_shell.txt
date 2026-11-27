@@ -1,0 +1,169 @@
+## Home screen
+Home pages | Multiple swipeable pages | C | -
+Page indicator | Dots show the current page | C | -
+Page snapping | Pages settle with animation | C | -
+Page swipe velocity | Fast flings change page | C | Touch
+Wheel page switching | Mouse wheel changes page | C | Mouse
+Keyboard page switching | Page keys change page | C | Keyboard
+Flow-packed grid | Items packed into the grid the screen allows | C | -
+Adaptive grid columns | 4 to 8 columns from available width | C | -
+Adaptive grid rows | Rows from available height | C | -
+Continuation pages | Items that don't fit continue on the next page | C | -
+Custom grid via scaling | Display scaling changes the grid density | C | -
+App icons on home | Tap to launch | C | -
+App labels | Ellipsized names under icons | C | -
+Dock | Favourite apps always visible | C | -
+Dock app drawer button | Centre button opens all apps | C | -
+Side dock in landscape | Vertical dock rail on short landscape screens | C | -
+Dock editing | Add or remove dock apps | C | -
+Dock limit | Up to six dock apps | C | -
+Folders | Group apps into folders | C | -
+Folder icon preview | Four mini icons | C | -
+Folder popup | Folder opens as a card | C | -
+Rename folder | Tap the folder title | C | -
+Create folder by drop | Drop an app onto another app | C | Touch
+Add to folder by drop | Drop an app onto a folder | C | Touch
+Remove from folder | Long-press app inside folder | C | -
+Ungroup folder | Turn a folder back into icons | C | -
+Edit mode | Long-press empty space or item | C | -
+Edit toolbar | Wallpaper, Widgets, New page, Done | C | -
+Drag-and-drop icons | Reorder by dragging in edit mode | C | Touch
+Drag to dock | Drop an app on the dock to pin it | C | Touch
+Drag across pages | Hold at the edge to flip pages | C | Touch
+Remove badges | Red X removes items in edit mode | C | -
+Item context menu | Open, info, dock, hide, move, remove | C | -
+Move to page | Move items to next/previous page | C | -
+New page | Add an empty page | C | -
+Empty page pruning | Empty pages removed when leaving edit mode | C | -
+Hide apps | Hidden apps leave home and drawer | C | -
+Unhide apps | From Settings or App Manager | C | -
+Add app to home | From the drawer menu | C | -
+Double tap to lock | Double tap empty home area locks | C | Touch
+Swipe up for drawer | From anywhere on home | C | Touch
+Pull down for shade | From the home background | C | Touch
+Persistent layout | Layout saved in home.json | C | -
+Layout validation | Unknown apps removed at load | C | -
+Reset home layout | Restore default arrangement | C | -
+Home layout in backups | Included in settings backups | C | -
+Default layout | Search, clock and common apps preinstalled | C | -
+## Widgets
+Clock widget | Large clock with date | C | -
+Clock widget sizes | 4x2, 2x2, 4x1 | C | -
+Calendar widget | Month mini grid with today marked | C | -
+Weather widget | Cached forecast, no polling | C | -
+Storage widget | Free space with bar | C | microSD
+Wi-Fi widget | Connection and signal | C | Wi-Fi
+Camera shortcut widget | One-tap camera | C | USB camera
+Recent apps widget | Last used apps | C | -
+Search bar widget | Opens drawer search | C | -
+System stats widget | RAM and temperature | C | -
+Add widget | Picker in edit mode | C | -
+Widget resizing | Size presets per widget | C | -
+Widget auto-collapse | Single-row sizes on short screens | C | -
+Widget tap actions | Widgets open their app | C | -
+Widget cached data | Disk/RAM values refreshed at most every 10 s | C | -
+Third-party widgets | Widgets from installed apps | L | -
+Live photo widget | Photo frame widget | L | -
+## App drawer and search
+App drawer | All apps alphabetically | C | -
+Drawer animation | Slides up from the bottom | C | -
+Drag to close drawer | Pull down to dismiss | C | Touch
+Category chips | All, Media, Productivity, Tools, Internet, Connectivity, System | C | -
+Favourites category | Shown when favourites exist | C | -
+Favourite apps | Mark apps as favourites | C | -
+Drawer search | Filter apps as you type | C | -
+Search by description | Matches app descriptions | C | -
+Settings search | Results for settings pages | C | -
+Notes search | Matching notes shown | C | -
+Contacts search | Matching contacts shown | C | -
+Files search shortcut | Opens Files search for the query | C | -
+Enter launches first result | Keyboard Enter opens the top app | C | Keyboard
+Drawer long-press menu | Open, home, dock, favourite, info, hide | C | -
+Adaptive drawer grid | 4 to 8 columns | C | -
+Empty search state | No apps found message | C | -
+Web search from drawer | Search the web from the drawer | L | Internet
+## Lock screen
+Lock screen | Shown at boot and after screen off | C | -
+Large clock | Size adapts to screen | C | -
+Date | Full weekday and date | C | -
+Wallpaper with scrim | Dimmed wallpaper | C | -
+Notification previews | Up to three on the lock screen | C | -
+Hide lock notifications | Setting to hide previews | C | -
+Swipe up to unlock | Touch gesture with visual feedback | C | Touch
+Click to unlock | Mouse click | C | Mouse
+Enter to unlock | Keyboard | C | Keyboard
+Landscape lock layout | Clock and notifications side by side | C | -
+Optional PIN | 4 to 12 digits | C | -
+Salted PIN hash | PIN never stored in plain text | C | -
+PIN pad | Large touch keys | C | Touch
+PIN by keyboard | Digits, Backspace, Enter | C | Keyboard
+Auto-unlock on correct PIN | No need to press OK | C | -
+Wrong PIN shake | Visual feedback | C | -
+PIN attempt limit | 30 s pause after 5 wrong attempts | C | -
+Landscape PIN layout | Info and pad side by side | C | -
+Lock now | From quick settings or power menu | C | -
+Lock on screen off | Device locks when the screen turns off | C | -
+Lock screen camera shortcut | Camera from lock screen | L | USB camera
+Pattern unlock | Draw-pattern unlock | L | Touch
+## Status bar
+Status bar | Time and indicators on every screen | C | -
+24-hour clock | Optional 12-hour format | C | -
+Seconds in clock | Optional | C | -
+Notification icons | Icons of apps with notifications | C | -
+Wi-Fi signal bars | From /proc without subprocesses | C | Wi-Fi
+Wi-Fi off indicator | Shown when disconnected | C | Wi-Fi
+Bluetooth indicator | When enabled | C | Bluetooth
+Do not disturb indicator | When DND is on | C | -
+Power saving indicator | Leaf icon | C | -
+Battery indicator | Level and charging, if a driver exists | P | Battery driver
+Battery percentage | Optional text | P | Battery driver
+Camera-in-use dot | Green dot while a camera runs | C | USB camera
+Recording dot | Red dot during screen recording | C | -
+Transparent bar on home | Blends with wallpaper | C | -
+Tap or pull to open shade | Status bar opens quick settings | C | -
+Hidden in fullscreen apps | Reveal by swipe from top | C | -
+## Navigation
+Three-button navigation | Back, home, recents | C | -
+Gesture navigation | Thin handle with swipe gestures | C | Touch
+Swipe up for home | Gesture mode | C | Touch
+Swipe up and hold for recents | Gesture mode | C | Touch
+Edge swipe back | Left or right edge | C | Touch
+Back arrow indicator | Shows progress of the back swipe | C | Touch
+Long-press home for drawer | Button mode shortcut | C | -
+Navigation in fullscreen apps | Bottom edge gesture still works | C | Touch
+In-app back stacks | Apps handle back before leaving | C | -
+Back closes overlays first | Dialogs, shade, recents, keyboard | C | -
+## Recent apps and multitasking
+Recent apps screen | Cards of running apps | C | -
+App thumbnails | Snapshot taken when leaving an app | C | -
+Horizontal cards in landscape | Adaptive recents layout | C | -
+Vertical cards in portrait | Adaptive recents layout | C | -
+Swipe card to close | Swipe away to close an app | C | Touch
+Close button | X on each card | C | -
+Clear all | Close every app | C | -
+Tap to switch | Resume an app | C | -
+App state kept in background | Up to four background apps | C | -
+LRU app closing | Least recently used closed first | C | -
+Camera never in background | Camera apps close when left | C | USB camera
+Split screen | Two apps side by side | U | -
+Picture in picture | Floating video | U | -
+## Dialogs and feedback
+Confirm dialogs | Two-button confirmations | C | -
+Danger confirmations | Red action for destructive operations | C | -
+Alert dialogs | Single-button messages | C | -
+Text prompt dialogs | Text input with keyboard | C | -
+Password prompts | Masked input | C | -
+Choice dialogs | Scrollable radio list | C | -
+Context menus | Positioned at the touch or pointer | C | -
+Menu dividers and titles | Structured menus | C | -
+Custom dialogs | Dialogs with app-drawn bodies | C | -
+Toasts | Short messages at the bottom | C | -
+Heads-up banners | Notification banners slide in | C | -
+Swipe up to dismiss banner | Touch | C | Touch
+Volume and brightness HUD | Overlay when keys are pressed | C | -
+Loading spinners | Shown during background work | C | -
+Progress bars | Determinate and indeterminate | C | -
+Empty states | Icon and explanation when lists are empty | C | -
+Scrim and modality | Background blocked behind dialogs | C | -
+Esc closes dialogs | Keyboard | C | Keyboard
+Haptic feedback | Vibration motor feedback | U | -

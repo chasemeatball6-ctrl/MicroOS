@@ -1,0 +1,8 @@
+# MicroOS headless Wi-Fi setup
+# Rename this file to  microos-wifi.txt  (on the boot partition of the SD card),
+# fill in your network, and insert the card. MicroOS adds the network on the
+# next boot and deletes this file afterwards so the password is not left behind.
+# The Pi Zero 2 W supports 2.4 GHz networks only.
+SSID=MyNetwork
+PASSWORD=my-wifi-password
+COUNTRY=GB

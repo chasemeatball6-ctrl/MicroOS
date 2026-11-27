@@ -167,8 +167,7 @@ class App(BaseApp):
         ui.label(name, r.centerx, int(cy), 15, t["text"], True, anchor="c", maxw=r.w - ui.dp(24))
         pos = (pygame.mixer.music.get_pos() / 1000.0 + self.offset) if (self.mixer_ok and self.playing) else 0.0
         pr = pygame.Rect(r.x + ui.dp(24), int(cy + ui.dp(18)), r.w - ui.dp(48), ui.dp(4))
-        ui.progress(pr, (pos / self.length) if self.length else (0 if not self.playing else None) if False else
-                    ((pos / self.length) if self.length else 0))
+        ui.progress(pr, (pos / self.length) if self.length else 0)
         ui.label(util.human_time(max(0, pos)), pr.x, pr.bottom + ui.dp(4), 10, t["text3"])
         if self.length:
             ui.label(util.human_time(self.length), pr.right, pr.bottom + ui.dp(4), 10, t["text3"], anchor="tr")

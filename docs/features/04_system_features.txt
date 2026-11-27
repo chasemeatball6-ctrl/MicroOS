@@ -1,0 +1,141 @@
+## Notifications
+Notification center | List in the shade | C | -
+Notification history | Stored in SQLite for N days | C | -
+History viewer | Settings page with past notifications | C | -
+History retention | Old entries pruned at boot | C | -
+App notifications | Any app can post | C | -
+Notification priorities | Low, normal, high | C | -
+Heads-up for important | Banners for normal and high | C | -
+Notification sounds | Generated two-tone chime | C | Audio out
+Do not disturb | Silences banners and sounds | C | -
+Persistent notifications | Ongoing items that can't be swiped away | C | -
+Keyed notifications | Repeated events replace older ones | C | -
+Tap actions | Notifications open their app or file | C | -
+Swipe to dismiss | Swipe sideways | C | Touch
+Clear all | Keeps persistent items | C | -
+Per-app mute | Turn off notifications per app | C | -
+Readable on small screens | Two-line cards, ellipsized | C | -
+Low-storage warning | Below 8 percent free | C | microSD
+Low-memory warning | When memory reclamation runs | C | -
+Wi-Fi status notifications | Connected and disconnected | C | Wi-Fi
+USB storage alerts | Drive connected and removed | C | USB storage
+Camera connection alerts | Webcam connected and disconnected | C | USB camera
+Update notifications | Update installed or failed | C | -
+Download complete | From Downloads | C | Internet
+Screenshot saved | With tap to view | C | -
+Alarm and timer alerts | High priority with sound | C | Audio out
+File received | From File Sharing uploads | C | Wi-Fi
+Safe mode notice | Persistent notice in safe mode | C | -
+Notification grouping | Group by app | L | -
+Notification actions | Reply/action buttons | L | -
+## Quick settings
+Quick settings panel | Pull-down tile grid | C | -
+Expandable panel | One row collapsed, all tiles expanded | C | -
+Drag to open | Follows the finger | C | Touch
+Drag up to close | Swipe up on the panel | C | Touch
+Wi-Fi tile | Toggle radio, long-press for Wi-Fi app | C | Wi-Fi
+Bluetooth tile | Toggle power | C | Bluetooth
+Rotate tile | Manual 90 degree rotation | C | -
+Rotation lock tile | Toggle lock | C | -
+Do not disturb tile | Toggle DND | C | -
+Power saving tile | Toggle power saving | C | -
+Screen timeout tile | Cycle 15 s to never | C | -
+Dark theme tile | Toggle light/dark | C | -
+Screenshot tile | Capture after closing the panel | C | -
+File sharing tile | Start or stop the file server | C | Wi-Fi
+Lock tile | Lock immediately | C | -
+Power tile | Opens power menu | C | -
+Brightness slider | Backlight or software dim | C | Display
+Volume slider | When a sound card exists | C | Audio out
+Hardware-aware tiles | Tiles hidden when hardware is missing | C | -
+Background state probing | Wi-Fi/BT state read without blocking the UI | C | -
+Settings shortcut | Gear icon | C | -
+Clock and date header | In the panel | C | -
+Tile customisation | Reorder or hide tiles | L | -
+## Power management
+Power menu | Shut down, restart, screen off, lock, safe mode, recovery | C | -
+Shutdown confirmation | Always asked | C | -
+Restart confirmation | Always asked | C | -
+Safe shutdown | Settings saved then systemctl poweroff | C | -
+Screen off | Blank display, lock | C | Display
+Wake on input | Any touch, click or key wakes | C | -
+Wake input swallowed | First input after wake not passed to apps | C | -
+Screen timeout | 15 s to 30 min or never | C | -
+Dim before off | Screen dims 5 s before timeout | C | Display
+Keep screen on | Camera and video keep the screen on | C | -
+Brightness persistence | Restored at boot | C | Backlight
+Power saving mode | Lower frame rate, powersave governor | C | -
+CPU governor control | ondemand or powersave | C | Pi Zero 2 W
+Low-memory mode | Automatic below 60 MB available | C | -
+Forced low-memory mode | Always on option | C | -
+Memory reclamation | Close apps, clear caches, gc | C | -
+Battery status | Via Linux power_supply drivers | P | Battery driver
+GPIO power button | GPIO3 shutdown overlay toggle | C | GPIO button
+Wake from halt | GPIO3 press boots a halted Pi | C | GPIO button
+Power-latching support | gpio-poweroff overlay documented | P | Latching circuit
+Short press action | Power menu or screen toggle | C | GPIO button
+Physical switch guidance | Option A documented | C | Power switch
+Unexpected power-loss recovery | Atomic writes, WAL, fsck.repair | C | microSD
+Forced filesystem check | Schedule full fsck next boot | C | microSD
+Under-voltage report | vcgencmd throttling flags in System Monitor | C | Pi Zero 2 W
+Suspend to RAM | True sleep state | U | -
+Software power-on | Power on without power applied | U | -
+I2C fuel gauges | UPS HATs without kernel drivers | L | Battery board
+## First-boot wizard
+Setup wizard | Shown on first boot only | C | -
+Welcome page | Logo and tagline | C | -
+Language page | Stored preference | P | -
+Time zone page | Searchable zone list | C | -
+Time zone applies country | Wi-Fi regulatory domain from zone | C | Wi-Fi
+Wi-Fi page | Scan, connect, skip | C | Wi-Fi
+Device name page | Sets hostname | C | -
+Orientation page | Four orientations with live relayout | C | Display
+Touchscreen page | Detection plus alignment target | C | Touch
+Calibrate from wizard | Opens calibration | C | Touch
+Camera page | Lists webcams, recheck | C | USB camera
+Theme page | Dark/light and accent | C | -
+PIN page | Optional PIN with confirmation | C | -
+Finish page | Summary | C | -
+Wizard progress dots | Shows position | C | -
+Wizard back and skip | Navigation between pages | C | -
+Wizard usable by mouse | Pointer friendly | C | Mouse
+Wizard usable by keyboard | Focus navigation | C | Keyboard
+Saved immediately | Every choice persisted | C | -
+Re-run wizard | From Settings > System | C | -
+Headless Wi-Fi file | microos-wifi.txt on the boot partition | C | Wi-Fi
+Imager Wi-Fi settings | cloud-init customisation kept working | P | Wi-Fi
+## Theming and customisation
+Dark theme | Default | C | -
+Light theme | Alternative | C | -
+High contrast theme | Black/white/yellow | C | -
+Accent colours | Eight accents including electric blue and purple | C | -
+Theme presets | Eight ready-made looks | C | -
+Procedural wallpapers | Eight generated gradients, no image files | C | -
+Image wallpapers | Pictures/Wallpapers and any photo | C | -
+Set wallpaper from Gallery | Menu action | C | -
+Set wallpaper from Files | Menu action | C | -
+Wallpaper thumbnails | Rendered at screen aspect ratio | C | -
+Icon shapes | Rounded, circle, square, drop | C | -
+Custom icon PNGs | Per-app icon override | C | -
+Original icon set | 120+ vector glyphs drawn in code | C | -
+Bold text | Accessibility option | C | -
+Animation toggle | Turn animations off | C | -
+Animation speed | 0.5x to 2x | C | -
+Navigation style | Buttons or gestures | C | -
+Status bar options | Seconds, battery percentage | C | -
+Clock format | 12/24 h | C | -
+Lock screen options | Notification previews | C | -
+Notification sounds option | On/off | C | Audio out
+Keyboard options | On-screen keyboard mode and sound | C | -
+Display scaling option | Four sizes | C | -
+Startup apps | Apps started after boot | C | -
+Restore default appearance | One tap | C | -
+Restore all defaults | Settings reset | C | -
+Custom boot logo | User-supplied boot logo image | L | -
+Custom fonts | Alternative typefaces | L | -
+Clock styles on lock screen | Alternative lock clock designs | L | -
+Custom notification sounds | Sound files for notifications | L | Audio out
+## Accessibility (beyond the display, input and theming items above)
+Accessibility settings page | Text, contrast, magnifier, motion, pointer and gesture timing in one place | C | -
+Screen reader | Spoken feedback | L | Audio out
+Colour inversion | Invert colours | L | -

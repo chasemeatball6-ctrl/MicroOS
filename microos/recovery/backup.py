@@ -90,7 +90,7 @@ def restore(path):
             raise ValueError("not a MicroOS backup")
         work = tempfile.mkdtemp(prefix="mosrestore-")
         try:
-            tf.extractall(work, members=members)
+            tf.extractall(work, members=members, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
             from ..database import db
             db.close()
             if os.path.isdir(os.path.join(work, "config")):

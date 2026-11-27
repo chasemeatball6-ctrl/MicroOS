@@ -91,7 +91,7 @@ def inspect(path, pubkey=PUBKEY, current=VERSION):
     try:
         with tarfile.open(path, "r:gz") as tf:
             members = _safe_members(tf)
-            tf.extractall(work, members=members)
+            tf.extractall(work, members=members, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
         man_p = os.path.join(work, "manifest.json")
         sig_p = os.path.join(work, "manifest.sig")
         if not (os.path.exists(man_p) and os.path.exists(sig_p)):

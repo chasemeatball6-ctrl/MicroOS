@@ -1,0 +1,495 @@
+#!/usr/bin/python3 -I
+"""MicroOS privileged helper.
+
+The interface runs as the unprivileged user "mos".  /etc/sudoers.d/microos
+allows that user to run exactly this program as root.  Every action and
+argument is validated here; anything unexpected is refused.
+
+Usage: mos-priv <action> [args]   (secrets such as passwords come on stdin)
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+BOOT = "/boot/firmware"
+STATE = "/var/lib/microos"
+SYSROOT = "/usr/lib/microos"
+HOME = "/home/mos"
+MEDIA = "/media/mos"
+SERVICES = {"NetworkManager", "bluetooth", "ssh", "avahi-daemon", "systemd-timesyncd", "microos"}
+GOVERNORS = {"ondemand", "powersave", "performance", "schedutil", "conservative"}
+
+
+def die(msg, code=2):
+    sys.stderr.write(msg + "\n")
+    sys.exit(code)
+
+
+def run(cmd, check=True, timeout=120, input=None):
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, input=input)
+    if p.stdout:
+        sys.stdout.write(p.stdout)
+    if p.stderr:
+        sys.stderr.write(p.stderr)
+    if check and p.returncode != 0:
+        sys.exit(p.returncode or 1)
+    return p.returncode
+
+
+def need(args, n):
+    if len(args) != n:
+        die("expected %d argument(s)" % n)
+
+
+def ok_name(s, pat, what):
+    if not re.fullmatch(pat, s or ""):
+        die("invalid %s" % what)
+    return s
+
+
+def stdin_secret():
+    data = sys.stdin.readline().rstrip("\n")
+    if "\n" in data or "\0" in data or len(data) > 128:
+        die("invalid secret")
+    return data
+
+
+def sys_path():
+    sys.path.insert(0, os.path.join(SYSROOT, "current"))
+
+
+# ---------------------------------------------------------------- power
+def a_poweroff(a):
+    run(["systemctl", "poweroff"])
+
+
+def a_reboot(a):
+    run(["systemctl", "reboot"])
+
+
+def a_reboot_safe(a):
+    open(os.path.join(STATE, "safe-mode-once"), "w").close()
+    run(["systemctl", "reboot"])
+
+
+def a_reboot_recovery(a):
+    a_recovery_enter(a)
+    run(["systemctl", "reboot"])
+
+
+def a_recovery_enter(a):
+    open(os.path.join(STATE, "recovery-mode"), "w").close()
+
+
+def a_recovery_clear(a):
+    for f in ("recovery-mode", "ui-failures"):
+        try:
+            os.remove(os.path.join(STATE, f))
+        except OSError:
+            pass
+
+
+def a_recovery_tui(a):
+    os.environ["PYTHONPATH"] = os.path.join(SYSROOT, "current")
+    os.execv("/usr/bin/python3", ["python3", "-m", "microos.recovery.tui"])
+
+
+def a_cpu_governor(a):
+    need(a, 1)
+    if a[0] not in GOVERNORS:
+        die("invalid governor")
+    for p in os.listdir("/sys/devices/system/cpu"):
+        f = "/sys/devices/system/cpu/%s/cpufreq/scaling_governor" % p
+        if re.fullmatch(r"cpu\d+", p) and os.path.exists(f):
+            try:
+                with open(f, "w") as fh:
+                    fh.write(a[0])
+            except OSError:
+                pass
+
+
+# ---------------------------------------------------------------- config.txt
+def _config_set_overlay(line, enable):
+    path = os.path.join(BOOT, "config.txt")
+    with open(path) as f:
+        lines = f.read().splitlines()
+    lines = [l for l in lines if l.strip() != line]
+    if enable:
+        # add inside the final [all] section
+        lines.append(line)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    os.replace(tmp, path)
+    os.sync()
+
+
+def a_gpio_button(a):
+    need(a, 1)
+    _config_set_overlay("dtoverlay=gpio-shutdown,gpio_pin=3,active_low=1,gpio_pull=up", a[0] == "on")
+    print("Power button %s. Restart to apply." % ("enabled" if a[0] == "on" else "disabled"))
+
+
+def a_fsck_next_boot(a):
+    path = os.path.join(BOOT, "cmdline.txt")
+    with open(path) as f:
+        line = f.read().strip()
+    if "fsck.mode=force" not in line:
+        line += " fsck.mode=force"
+    with open(path + ".tmp", "w") as f:
+        f.write(line + "\n")
+    os.replace(path + ".tmp", path)
+    os.sync()
+    print("A full filesystem check will run on the next boot.")
+
+
+# ---------------------------------------------------------------- system identity
+def a_set_hostname(a):
+    need(a, 1)
+    name = ok_name(a[0], r"[a-z0-9][a-z0-9-]{0,31}", "hostname")
+    run(["hostnamectl", "set-hostname", name])
+    with open("/etc/hosts") as f:
+        hosts = f.read()
+    hosts = re.sub(r"(?m)^127\.0\.1\.1\s+.*$", "127.0.1.1\t%s" % name, hosts)
+    if "127.0.1.1" not in hosts:
+        hosts += "127.0.1.1\t%s\n" % name
+    with open("/etc/hosts", "w") as f:
+        f.write(hosts)
+
+
+def a_set_timezone(a):
+    need(a, 1)
+    tz = ok_name(a[0], r"[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+){0,2}", "time zone")
+    if not os.path.exists("/usr/share/zoneinfo/" + tz):
+        die("unknown time zone")
+    run(["timedatectl", "set-timezone", tz])
+    # use the zone's country as Wi-Fi regulatory domain
+    try:
+        with open("/usr/share/zoneinfo/zone1970.tab") as f:
+            for ln in f:
+                p = ln.split("\t")
+                if len(p) >= 3 and p[2].strip() == tz:
+                    cc = p[0].split(",")[0]
+                    if re.fullmatch(r"[A-Z]{2}", cc) and shutil.which("raspi-config"):
+                        run(["raspi-config", "nonint", "do_wifi_country", cc], check=False)
+                    break
+    except OSError:
+        pass
+
+
+def a_set_time(a):
+    need(a, 1)
+    ok_name(a[0], r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", "time")
+    run(["timedatectl", "set-ntp", "false"], check=False)
+    run(["timedatectl", "set-time", a[0] + ":00"])
+    run(["timedatectl", "set-ntp", "true"], check=False)
+
+
+def a_set_password(a):
+    pw = stdin_secret()
+    if len(pw) < 6:
+        die("password too short")
+    run(["chpasswd"], input="mos:%s\n" % pw)
+
+
+# ---------------------------------------------------------------- network
+def a_wifi_connect(a):
+    need(a, 1)
+    ssid = a[0]
+    if not (0 < len(ssid.encode()) <= 32) or "\0" in ssid:
+        die("invalid SSID")
+    pw = stdin_secret()
+    run(["rfkill", "unblock", "wifi"], check=False)
+    cmd = ["nmcli", "--wait", "40", "device", "wifi", "connect", ssid]
+    if pw:
+        if not (8 <= len(pw) <= 63):
+            die("Wi-Fi passwords are 8-63 characters")
+        cmd += ["password", pw]
+    run(cmd, timeout=60)
+
+
+def a_wifi_disconnect(a):
+    p = subprocess.run(["nmcli", "-t", "-f", "DEVICE,TYPE", "device"], capture_output=True, text=True)
+    for ln in p.stdout.splitlines():
+        dev, _, typ = ln.partition(":")
+        if typ == "wifi":
+            run(["nmcli", "device", "disconnect", dev], check=False)
+
+
+def a_wifi_forget(a):
+    need(a, 1)
+    run(["nmcli", "connection", "delete", "id", a[0]])
+
+
+def a_wifi_radio(a):
+    need(a, 1)
+    if a[0] not in ("on", "off"):
+        die("on|off")
+    if a[0] == "on":
+        run(["rfkill", "unblock", "wifi"], check=False)
+    run(["nmcli", "radio", "wifi", a[0]])
+
+
+def a_wifi_psk(a):
+    need(a, 1)
+    run(["nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", "id", a[0]])
+
+
+def a_ssh(a):
+    need(a, 1)
+    if a[0] == "on":
+        run(["systemctl", "enable", "--now", "ssh"])
+    elif a[0] == "off":
+        run(["systemctl", "disable", "--now", "ssh"])
+    else:
+        die("on|off")
+
+
+def a_service_restart(a):
+    need(a, 1)
+    if a[0] not in SERVICES:
+        die("service not allowed")
+    run(["systemctl", "restart", a[0]])
+
+
+# ---------------------------------------------------------------- storage
+def _part(name, disk=False):
+    pat = r"sd[a-z]" if disk else r"sd[a-z][0-9]{0,2}"
+    ok_name(name, pat, "device")
+    dev = "/dev/" + name
+    if not os.path.exists(dev):
+        die("no such device")
+    # only USB block devices
+    real = os.path.realpath("/sys/class/block/" + name)
+    if "/usb" not in real:
+        die("not a USB device")
+    return dev
+
+
+def a_mount(a):
+    need(a, 1)
+    dev = _part(a[0])
+    fstype = subprocess.run(["blkid", "-o", "value", "-s", "TYPE", dev], capture_output=True, text=True).stdout.strip()
+    label = subprocess.run(["blkid", "-o", "value", "-s", "LABEL", dev], capture_output=True, text=True).stdout.strip()
+    label = re.sub(r"[^A-Za-z0-9_.-]", "_", label) or a[0]
+    mp = os.path.join(MEDIA, label)
+    if os.path.ismount(mp):
+        mp = os.path.join(MEDIA, a[0])
+    os.makedirs(mp, exist_ok=True)
+    opts = "nosuid,nodev,noexec"
+    if fstype in ("vfat", "exfat", "ntfs", "ntfs3"):
+        opts += ",uid=1000,gid=1000,umask=022"
+        if fstype == "vfat":
+            opts += ",utf8,flush"
+    elif fstype not in ("ext4", "ext3", "ext2", "btrfs", "f2fs", "xfs"):
+        die("unsupported filesystem: %s" % (fstype or "unknown"))
+    run(["mount", "-o", opts, dev, mp])
+    if fstype.startswith("ext"):
+        run(["chown", "mos:mos", mp], check=False)
+    print(mp)
+
+
+def a_umount(a):
+    need(a, 1)
+    dev = _part(a[0])
+    run(["umount", dev])
+
+
+def a_eject(a):
+    need(a, 1)
+    disk = _part(a[0], disk=True)
+    with open("/proc/mounts") as f:
+        for ln in f:
+            d = ln.split()[0]
+            if d.startswith(disk):
+                run(["umount", d])
+    os.sync()
+    try:
+        with open("/sys/block/%s/device/delete" % a[0], "w") as f:
+            f.write("1")
+    except OSError:
+        pass
+    for d in os.listdir(MEDIA) if os.path.isdir(MEDIA) else []:
+        p = os.path.join(MEDIA, d)
+        if not os.path.ismount(p):
+            try:
+                os.rmdir(p)
+            except OSError:
+                pass
+    print("safe to remove")
+
+
+# ---------------------------------------------------------------- updates
+def _pkg():
+    sys_path()
+    from microos.updates import package
+    return package
+
+
+def a_apply_update(a):
+    need(a, 1)
+    src = os.path.realpath(a[0])
+    allowed = (HOME + "/", MEDIA + "/")
+    if not src.startswith(allowed) or not src.endswith(".mosupd") or not os.path.isfile(src):
+        die("updates must be .mosupd files in the home folder or on a USB drive")
+    # copy to a root-only location first so the file cannot change during checks
+    os.makedirs("/var/lib/microos/incoming", mode=0o700, exist_ok=True)
+    dst = "/var/lib/microos/incoming/update.mosupd"
+    shutil.copyfile(src, dst)
+    pkg = _pkg()
+    try:
+        ver = pkg.install(dst)
+    except pkg.UpdateError as e:
+        die(str(e), 3)
+    finally:
+        os.remove(dst)
+    print("installed %s" % ver)
+
+
+def a_rollback(a):
+    pkg = _pkg()
+    try:
+        print("rolled back to %s" % pkg.rollback())
+    except pkg.UpdateError as e:
+        die(str(e), 3)
+
+
+def a_rollback_auto(a):
+    pkg = _pkg()
+    try:
+        prev = pkg.rollback()
+        pkg.record({"action": "automatic rollback", "to": prev, "from": "failed update",
+                    "result": "new version failed to start 3 times"})
+    except pkg.UpdateError as e:
+        die(str(e), 3)
+
+
+def a_update_confirm(a):
+    p = os.path.join(STATE, "update-pending.json")
+    if os.path.exists(p):
+        with open(p) as f:
+            d = json.load(f)
+        os.remove(p)
+        _pkg().record({"action": "install", "from": d.get("from"), "to": d.get("to"), "result": "success"})
+
+
+def a_reinstall_factory(a):
+    pkg = _pkg()
+    try:
+        pkg.switch_to("1.0.0")
+    except pkg.UpdateError as e:
+        die(str(e), 3)
+    pkg.record({"action": "reinstall factory version", "to": "1.0.0", "from": "", "result": "ok"})
+    print("MicroOS 1.0.0 restored. Restart the interface.")
+
+
+def a_apt_upgrade(a):
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    subprocess.run(["apt-get", "update"], env=env, timeout=1800)
+    p = subprocess.run(["apt-get", "-y", "-o", "Dpkg::Options::=--force-confold", "full-upgrade"], env=env,
+                       capture_output=True, text=True, timeout=3600)
+    sys.stdout.write(p.stdout[-3000:])
+    sys.stderr.write(p.stderr[-2000:])
+    sys.exit(p.returncode)
+
+
+def _user_pkgs(add=None, remove=None):
+    f = os.path.join(STATE, "user-packages.txt")
+    try:
+        with open(f) as fh:
+            items = [l.strip() for l in fh if l.strip()]
+    except OSError:
+        items = []
+    if add and add not in items:
+        items.append(add)
+    if remove and remove in items:
+        items.remove(remove)
+    with open(f, "w") as fh:
+        fh.write("\n".join(items) + "\n")
+
+
+def a_apt_install(a):
+    need(a, 1)
+    name = ok_name(a[0], r"[a-z0-9][a-z0-9.+-]{1,60}", "package name")
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    subprocess.run(["apt-get", "update"], env=env, timeout=1800, capture_output=True)
+    p = subprocess.run(["apt-get", "-y", "--no-install-recommends", "install", name], env=env, capture_output=True,
+                       text=True, timeout=3600)
+    sys.stdout.write(p.stdout[-2000:])
+    sys.stderr.write(p.stderr[-2000:])
+    if p.returncode == 0:
+        _user_pkgs(add=name)
+    sys.exit(p.returncode)
+
+
+def a_apt_remove(a):
+    need(a, 1)
+    name = ok_name(a[0], r"[a-z0-9][a-z0-9.+-]{1,60}", "package name")
+    f = os.path.join(STATE, "user-packages.txt")
+    try:
+        with open(f) as fh:
+            mine = {l.strip() for l in fh}
+    except OSError:
+        mine = set()
+    if name not in mine:
+        die("only packages installed through MicroOS can be removed here")
+    run(["apt-get", "-y", "remove", name], timeout=1800)
+    _user_pkgs(remove=name)
+
+
+# ---------------------------------------------------------------- factory reset
+def a_factory_reset(a):
+    # user data
+    for name in os.listdir(HOME):
+        p = os.path.join(HOME, name)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    for d in ("Downloads", "Pictures", "Videos", "Music", "Documents", "Backups"):
+        os.makedirs(os.path.join(HOME, d), exist_ok=True)
+    run(["chown", "-R", "mos:mos", HOME], check=False)
+    # Wi-Fi networks and pairings
+    nm = "/etc/NetworkManager/system-connections"
+    if os.path.isdir(nm):
+        for f in os.listdir(nm):
+            os.remove(os.path.join(nm, f))
+    shutil.rmtree("/var/lib/bluetooth", ignore_errors=True)
+    # MicroOS state, software version, password, ssh
+    for f in ("ui-failures", "recovery-mode", "update-pending.json", "user-packages.txt", "safe-mode-once"):
+        try:
+            os.remove(os.path.join(STATE, f))
+        except OSError:
+            pass
+    shutil.rmtree(os.path.join(STATE, "splash"), ignore_errors=True)
+    try:
+        _pkg().switch_to("1.0.0")
+    except Exception:
+        pass
+    run(["chpasswd"], input="mos:microos\n", check=False)
+    run(["systemctl", "disable", "ssh"], check=False)
+    a_set_hostname(["microos"])
+    os.sync()
+    print("factory reset complete")
+
+
+ACTIONS = {name[2:].replace("_", "-"): fn for name, fn in globals().items() if name.startswith("a_")}
+
+
+def main():
+    if os.geteuid() != 0:
+        die("must run as root (via sudo)")
+    if len(sys.argv) < 2 or sys.argv[1] not in ACTIONS:
+        die("usage: mos-priv <%s>" % "|".join(sorted(ACTIONS)))
+    os.makedirs(STATE, exist_ok=True)
+    ACTIONS[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    main()

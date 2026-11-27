@@ -1,0 +1,33 @@
+
+# ---------------------------------------------------------------------------
+# MicroOS (MOS) - Raspberry Pi Zero 2 W
+# ---------------------------------------------------------------------------
+[all]
+# no rainbow screen: the MicroOS splash takes over as early as possible
+disable_splash=1
+# Keep the default KMS display driver (vc4-kms-v3d, above). MicroOS draws to
+# the framebuffer the driver provides, so HDMI, DSI and SPI panels all work.
+
+# ---- Displays --------------------------------------------------------------
+# HDMI screens are detected automatically. To force a mode for small HDMI
+# panels add to cmdline.txt (single line!), e.g.:
+#     video=HDMI-A-1:800x480M@60
+#     video=HDMI-A-1:480x320M@60
+#
+# 3.5" SPI touchscreens (XPT2046 touch) - uncomment ONE line that matches yours:
+#dtoverlay=piscreen,speed=24000000,drm
+#dtoverlay=waveshare35a
+#dtoverlay=tft35a:rotate=90
+# Official 7" / DSI displays are detected automatically (display_auto_detect=1).
+# Further panels: see docs/hardware.md
+
+# ---- Power button (optional, see docs/hardware.md) --------------------------
+# Momentary button between GPIO3 (pin 5) and GND: hold 3 s = safe shutdown,
+# press while halted = power on. Enable here or in Settings > Power.
+#dtoverlay=gpio-shutdown,gpio_pin=3,active_low=1,gpio_pull=up
+# Power-latching circuit: signal it to cut power after shutdown (pick a free GPIO)
+#dtoverlay=gpio-poweroff,gpiopin=26,active_low=1
+
+# ---- Performance / memory --------------------------------------------------
+# Keep most of the 512 MB for MicroOS
+gpu_mem=64

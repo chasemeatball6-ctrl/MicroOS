@@ -1,0 +1,2 @@
+python3-pygame python3-evdev ffmpeg v4l-utils zbar-tools qrencode fonts-dejavu-core alsa-utils
+sudo openssl network-manager bluez rfkill ca-certificates

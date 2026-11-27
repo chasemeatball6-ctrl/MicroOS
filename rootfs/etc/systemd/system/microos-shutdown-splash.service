@@ -1,0 +1,12 @@
+[Unit]
+Description=MicroOS shutdown / restart screen
+DefaultDependencies=no
+Before=shutdown.target umount.target final.target
+ConditionPathExists=/var/lib/microos/splash/target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/microos/bin/mos-splash auto
+
+[Install]
+WantedBy=halt.target poweroff.target reboot.target

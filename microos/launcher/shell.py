@@ -746,8 +746,12 @@ class Shell:
                 os.makedirs(paths.RUN_DIR, exist_ok=True)
                 with open(os.path.join(paths.RUN_DIR, "ui-ok"), "w") as f:
                     f.write(str(time.time()))
+                with open(os.path.join(paths.STATE_DIR, "ui-failures"), "w") as f:
+                    f.write("0")
             except OSError:
                 pass
+            if os.path.exists(os.path.join(paths.STATE_DIR, "update-pending.json")):
+                util.bg(priv.call, "update-confirm")
 
     def compute_timeout(self, now):
         ui = self.ui

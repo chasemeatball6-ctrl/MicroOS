@@ -1,0 +1,4 @@
+#!/bin/sh
+# Text-mode recovery menu (keyboard only). Can also be started manually as root.
+export PYTHONPATH=/usr/lib/microos/current
+exec python3 -m microos.recovery.tui "$@"

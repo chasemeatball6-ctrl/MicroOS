@@ -1,0 +1,15 @@
+[Unit]
+Description=MicroOS early boot splash
+DefaultDependencies=no
+After=systemd-udev-trigger.service
+Before=sysinit.target
+ConditionPathExists=/var/lib/microos/splash/target
+
+[Service]
+Type=oneshot
+# wait briefly for the framebuffer device node, then draw
+ExecStartPre=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do ls /dev/fb* >/dev/null 2>&1 && break; sleep 0.2; done; true'
+ExecStart=/usr/lib/microos/bin/mos-splash boot
+
+[Install]
+WantedBy=sysinit.target

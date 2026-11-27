@@ -1,0 +1,20 @@
+#!/bin/sh
+# Show a pre-rendered MicroOS splash on the framebuffer before Python runs.
+# The images are written by the interface for the exact display mode in use
+# (see microos/launcher/screens.py).  Usage: mos-splash boot|shutdown|restart|auto
+kind=${1:-boot}
+DIR=/var/lib/microos/splash
+[ -f "$DIR/target" ] || exit 0
+read fb w h bpp < "$DIR/target"
+sys=/sys/class/graphics/$fb
+[ -e "/dev/$fb" ] || exit 0
+[ "$(cat $sys/virtual_size 2>/dev/null)" = "$w,$h" ] || exit 0
+[ "$(cat $sys/bits_per_pixel 2>/dev/null)" = "$bpp" ] || exit 0
+if [ "$kind" = auto ]; then
+    kind=shutdown
+    systemctl list-jobs 2>/dev/null | grep -q reboot.target && kind=restart
+fi
+[ -f "$DIR/$kind.raw" ] || exit 0
+echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null
+cat "$DIR/$kind.raw" > "/dev/$fb" 2>/dev/null
+exit 0

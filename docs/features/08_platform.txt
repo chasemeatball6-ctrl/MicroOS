@@ -1,0 +1,69 @@
+## Network and connectivity
+NetworkManager integration | All Wi-Fi via nmcli | C | Wi-Fi
+Wi-Fi status polling without subprocess | /proc/net/wireless and sysfs | C | Wi-Fi
+Hostname changes | hostnamectl plus /etc/hosts | C | -
+IP address display | In Settings and Device Info | C | Wi-Fi
+Wi-Fi power saving off | Better responsiveness | C | Wi-Fi
+SSH maintenance mode | Enable/disable from Settings | C | Wi-Fi
+SSH via boot file | Raspberry Pi OS ssh file | C | Wi-Fi
+USB Ethernet adapters | Standard Linux drivers via NetworkManager | P | USB Ethernet
+Wi-Fi hotspot | Access point mode | L | Wi-Fi
+VPN | WireGuard/OpenVPN | L | Wi-Fi
+Mobile data | Cellular modems | U | -
+## Security and privacy
+Unprivileged UI process | Interface runs as mos | C | -
+Validated root helper | Strict action and argument checks | C | -
+Secrets on stdin | Passwords never on command lines | C | -
+USB-only mount targets | SD card partitions can't be mounted by the UI | C | -
+nosuid/nodev/noexec mounts | USB drives mounted safely | C | USB storage
+Service whitelist | Only listed services restartable | C | -
+Package name validation | apt package names validated | C | -
+Update path restriction | Only home or USB .mosupd files | C | -
+Root copy before install | No time-of-check/time-of-use window | C | -
+Linux password change | For user mos | C | -
+Default password warning | Documented and shown in Settings | C | -
+No telemetry | No network traffic by default | C | -
+Camera indicator | Visible when a camera runs | C | USB camera
+Camera kill switch | Privacy setting | C | USB camera
+Private key not in image | Verified by image tests | C | -
+File sharing PIN | Required for every client | C | Wi-Fi
+Full-disk encryption | Encrypted root filesystem | U | -
+Firewall configuration | Built-in firewall UI | L | -
+## Performance (Raspberry Pi Zero 2 W)
+No desktop environment | Lite base without X11/Wayland session | C | -
+Single interface process | Apps run in the shell process | C | -
+Lazy imports | Apps load on demand | C | -
+Redraw on change only | Idle CPU near zero | C | -
+Text render cache | 700-entry LRU | C | -
+Icon cache | Supersampled icons cached | C | -
+Wallpaper cache | Rendered once per size | C | -
+Disk thumbnail cache | Gallery thumbnails on disk | C | microSD
+ffmpeg offloading | Video/camera scaling in C | C | -
+Preview size cap | 640 px camera preview on big screens | C | USB camera
+Background app limit | Four, one in low-memory mode | C | -
+Cache clearing under pressure | Text, icons, thumbnails, wallpapers | C | -
+Bounded image sizes | Viewer images at most 2x screen | C | -
+Animation reduction when low on memory | Low-memory mode | C | -
+No network polling | Widgets read cached data | C | -
+Measured RAM on hardware | Real memory figures on a Pi Zero 2 W | L | Pi Zero 2 W
+Measured boot time on hardware | Real boot timing | L | Pi Zero 2 W
+GPU-accelerated drawing | OpenGL ES rendering path | L | -
+## Documentation
+README | Overview, quick start, building | C | -
+Flash instructions | Raspberry Pi Imager guide | C | -
+First-boot guide | Wizard walkthrough | C | -
+Hardware compatibility guide | Displays, input, camera, power | C | -
+USB camera guide | Using and troubleshooting cameras | C | -
+Touchscreen guide | Gestures and calibration | C | -
+Mouse and keyboard guide | Actions and shortcuts | C | -
+Rotation guide | Rotation and adaptive layouts | C | -
+Power guide | Shutdown, restart, power button | C | -
+Recovery guide | All recovery paths | C | -
+Update guide | Packages, signing, rollback | C | -
+Troubleshooting guide | Common problems | C | -
+Architecture document | Components and boot flow | C | -
+Testing report | Tested vs untested | C | -
+Feature inventory | This document | C | -
+Version history | CHANGELOG | C | -
+Progress document | How to resume development | C | -
+Screenshots | Simulator screenshots at several sizes | C | -

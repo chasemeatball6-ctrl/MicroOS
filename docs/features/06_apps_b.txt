@@ -1,0 +1,149 @@
+## MOS Clock
+Alarms | HH:MM alarms with labels | C | -
+Repeating alarms | Weekdays or every day | C | -
+One-time alarms | Disable after ringing | C | -
+Alarm toggle | Enable/disable switch | C | -
+Alarm notification and sound | High priority, wakes the screen | C | Audio out
+Timer | Up to 99 h with keypad | C | -
+Timer progress ring | Remaining time arc | C | -
+Pause and resume timer | Keeps remaining time | C | -
+Timer survives closing the app | Checked by the shell | C | -
+Stopwatch | Hundredths of a second | C | -
+Laps | Lap list | C | -
+World clock | Six cities plus local | C | -
+Tab bar | Alarm, World, Timer, Stopwatch | C | -
+Wake from power-off for alarms | Alarms with the Pi switched off | U | -
+## MOS Calendar
+Month grid | Week starts Monday | C | -
+Today highlight | Ring on today | C | -
+Day selection | Tap a day | C | -
+Event dots | Days with events marked | C | -
+Agenda | Events for the selected day | C | -
+Add event | Title and optional time | C | -
+Rename and delete events | Context menu | C | -
+Month navigation | Buttons and swipe | C | Touch
+Jump to today | Toolbar button | C | -
+Landscape layout | Grid and agenda side by side | C | -
+Calendar widget | On the home screen | C | -
+Event reminders | Notifications before events | L | -
+Calendar import | .ics import | L | -
+## MOS Music
+Music library | Scans Music, Downloads, USB drives | C | -
+MP3, OGG, FLAC, WAV | Formats supported by SDL_mixer | C | Audio out
+Play and pause | Toggle playback | C | Audio out
+Next and previous | Track navigation | C | Audio out
+Shuffle | Random order | C | Audio out
+Repeat | Repeat current track | C | Audio out
+Auto-advance | Plays the next track | C | Audio out
+Elapsed time | Position display | C | Audio out
+Track length for WAV/OGG | Duration and progress | P | Audio out
+Background playback | Keeps playing while using other apps | C | Audio out
+Landscape player layout | Library and player side by side | C | -
+Space to pause | Keyboard | C | Keyboard
+No-audio message | Clear error when no output exists | C | -
+Open file from Files | Plays the tapped file | C | Audio out
+Playlists | Saved playlists | L | -
+Seek bar | Jump within a track | L | Audio out
+## MOS Video
+Video library | Videos, Downloads, Camera folder, USB | C | -
+ffmpeg playback | Decoding in a separate process | C | Display
+Scaled decoding | Frames scaled to screen size by ffmpeg | C | Display
+Audio playback | ALSA output from ffmpeg | C | Audio out
+Silent fallback | Plays without audio when no sound card | C | -
+Play/pause | Toggle | C | -
+Seek bar | Jump to position | C | -
+Double-tap seek | Plus/minus 10 s | C | Touch
+Arrow-key seek | Plus/minus 10 s | C | Keyboard
+Auto-hiding controls | Tap to show | C | -
+Fullscreen playback | Bars hidden | C | -
+Keep screen on | During playback | C | -
+Error messages | ffmpeg errors shown | C | -
+720p+ H.264 smooth playback | Hardware-decoded HD video | U | -
+Subtitles | Subtitle tracks | L | -
+## MOS Terminal
+Real shell | bash on a pseudo-terminal | C | -
+VT100 subset | Cursor movement and erase sequences | C | -
+Window size reporting | TIOCSWINSZ with columns/rows | C | -
+Scrollback | 600 lines with wheel and drag | C | -
+Extra keys row | Esc, Tab, Ctrl-C, Ctrl-D, arrows, symbols | C | Touch
+Ctrl key combinations | From USB keyboard | C | Keyboard
+Font size | Smaller/bigger buttons | C | -
+Restart shell | After exit | C | -
+Blinking cursor | Shows input position | C | -
+Full-screen curses apps | vim, top, nano full-screen | U | -
+Colours | ANSI colour rendering | L | -
+## MOS QR Scanner
+Live camera scanning | Frames decoded with zbar | C | USB camera
+Viewfinder | Corner guides | C | USB camera
+Decode rate | About twice a second in the background | C | USB camera
+URL results | Open in Browser | C | USB camera
+Wi-Fi QR results | Join network | C | Wi-Fi
+Text results | Copy to clipboard | C | USB camera
+Scan again | Restart scanning | C | USB camera
+Success sound | Chime on detection | C | Audio out
+Camera release | Stops when leaving | C | USB camera
+Barcode formats | EAN/UPC via zbar | P | USB camera
+## MOS QR Generator
+Text and link QR codes | Rendered by qrencode | C | -
+Wi-Fi QR codes | SSID and password | C | -
+Current network QR | Fill in the connected network | C | Wi-Fi
+Correct escaping | Special characters escaped in Wi-Fi codes | C | -
+Save QR image | PNG to Pictures | C | -
+Landscape layout | Form and code side by side | C | -
+QR from other apps | Contacts, clipboard, Wi-Fi share | C | -
+## MOS Wi-Fi Manager
+Wi-Fi on/off | Radio switch | C | Wi-Fi
+Network scan | NetworkManager scan with rescan | C | Wi-Fi
+Signal strength | Percent and icon | C | Wi-Fi
+Security type | WPA/WPA2/WPA3/open shown | C | Wi-Fi
+Connect with password | Password prompt | C | Wi-Fi
+Open networks | Connect without password | C | Wi-Fi
+Saved networks | Reconnect without password | C | Wi-Fi
+Hidden networks | Add by SSID | C | Wi-Fi
+Forget network | With confirmation | C | Wi-Fi
+Disconnect | From connected menu | C | Wi-Fi
+Connection details | IP address and signal | C | Wi-Fi
+Share via QR | Opens QR Generator | C | Wi-Fi
+Connecting progress | Spinner while connecting | C | Wi-Fi
+Regulatory unblock | rfkill unblocked automatically | C | Wi-Fi
+5 GHz networks | Not supported by the hardware | U | -
+Enterprise Wi-Fi | 802.1X networks | L | Wi-Fi
+## MOS Bluetooth Manager
+Bluetooth power | On/off | C | Bluetooth
+Paired devices | List with connection state | C | Bluetooth
+Device scan | 8-second discovery | C | Bluetooth
+Pairing | Just Works devices | C | Bluetooth
+Trust and auto-connect | Trusted after pairing | C | Bluetooth
+Connect/disconnect | Per device | C | Bluetooth
+Forget device | With confirmation | C | Bluetooth
+PIN/passkey pairing UI | On-screen passkey entry | L | Bluetooth
+Bluetooth audio profile control | Selecting A2DP sinks | L | Bluetooth
+## MOS Storage Manager
+SD card usage | Free, used, total | C | microSD
+Usage bar by category | Downloads, Pictures, Videos, Music, Documents, Backups, App data, System | C | microSD
+Folder sizes | Per standard folder | C | microSD
+Open folder | Jump to Files | C | -
+SD card details | Model and capacity | C | microSD
+Boot partition free space | Shown separately | C | microSD
+USB drive list | Mount or eject | C | USB storage
+Clear caches | Thumbnails and temp data | C | -
+Storage warning | Red text above 90 percent | C | -
+## MOS System Monitor
+CPU usage graph | 2-minute history | C | -
+Memory graph | Used vs total | C | -
+Temperature graph | SoC temperature | C | Pi Zero 2 W
+CPU frequency | Current MHz | C | Pi Zero 2 W
+CPU governor | Shown | C | -
+Load average | 1/5/15 min | C | -
+Uptime | Since boot | C | -
+Swap usage | zram | C | -
+Network throughput | Down/up per second | C | Wi-Fi
+MicroOS memory | Interface RSS | C | -
+Low-memory state | Shown | C | -
+Throttling and under-voltage | vcgencmd flags | C | Pi Zero 2 W
+Process manager | Top processes by CPU and memory | C | -
+End process | For the user's own processes | C | -
+Service manager | Status of key services | C | -
+Restart service | Whitelisted services via helper | C | -
+Sampling only while open | No background polling | C | -
+Adaptive graph layout | Three columns on wide screens | C | -
