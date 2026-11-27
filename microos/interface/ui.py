@@ -239,6 +239,8 @@ class UI:
             return
         k = ev.key
         n = len(self.prev_focusables)
+        if k != "tab" and ev.mods & {"shift", "ctrl", "alt"}:
+            return       # modified arrows are app shortcuts (e.g. Shift+Right = seek in Music)
         if k in ("tab", "down", "right", "up", "left") and n:
             back = k in ("up", "left") or (k == "tab" and "shift" in ev.mods)
             if not self.nav_mode:

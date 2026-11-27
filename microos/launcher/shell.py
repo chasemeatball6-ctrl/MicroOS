@@ -577,6 +577,12 @@ class Shell:
             b = self.settings["display.brightness"] + (10 if key == "brightnessup" else -10)
             self.power.set_brightness(b)
             self.shade.show_hud("brightness", self.settings["display.brightness"])
+        elif key in ("playpause", "play", "pause", "nextsong", "previoussong", "stopcd"):
+            music = self.apps.get("music")       # media keys control Music from anywhere
+            if music:
+                music.media_key(key)
+            elif key in ("playpause", "play"):
+                self.launch("music")
         elif key == "r" and {"ctrl", "alt"} <= k.mods:
             self.rotate(90)
         elif key == "f5" and self.settings["dev.enabled"]:
@@ -797,6 +803,9 @@ class Shell:
                 evs = script.next_events(self)
                 if evs is None:
                     break
+                if self.input.queue:      # keys posted by the on-screen keyboard, as input.poll() would return
+                    evs = list(self.input.queue) + list(evs)
+                    self.input.queue.clear()
             else:
                 evs = self.input.poll(timeout)
             evs = coalesce(evs)
