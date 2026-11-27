@@ -52,6 +52,7 @@ B="$IMG@@$(( $(p 0 start) * 512 ))"
 check "boot: kernel7.img present (Zero 2 W 32-bit kernel)" mdir -i "$B" ::/kernel7.img
 check "boot: Zero 2 W device tree present" mdir -i "$B" ::/bcm2710-rpi-zero-2-w.dtb
 check "boot: initramfs7 present" mdir -i "$B" ::/initramfs7
+check "boot: 64-bit kernel8.img kept" mdir -i "$B" ::/kernel8.img
 CMD=$(mtype -i "$B" ::/cmdline.txt)
 CFG=$(mtype -i "$B" ::/config.txt)
 check "cmdline: single line" test "$(echo "$CMD" | grep -c .)" = 1
@@ -77,6 +78,7 @@ check "armhf userland" test -f "$R/usr/lib/arm-linux-gnueabihf/libc.so.6"
 check "/etc/microos-release" grep -q 'NAME="MicroOS"' "$R/etc/microos-release"
 check "current -> versions symlink" test -L "$R/usr/lib/microos/current"
 check "application layer present" test -f "$R/usr/lib/microos/current/microos/__init__.py"
+check "App Store catalog shipped (Screen Cast)" test -f "$R/usr/lib/microos/current/store_apps/cast/manifest.json"
 check "bytecode precompiled" test -n "$(find "$R/usr/lib/microos/versions" -name '*.pyc' -print -quit)"
 check "update public key installed" test -f "$R/usr/lib/microos/keys/update-public.pem"
 check "update private key NOT in image" test -z "$(find "$R" -xdev -name 'microos-update-private.pem' 2>/dev/null)"
@@ -105,6 +107,8 @@ check "hostname microos" grep -qx microos "$R/etc/hostname"
 for b in ffmpeg zbarimg qrencode v4l2-ctl nmcli bluetoothctl amixer python3 sudo openssl; do
     check "command $b" bash -c "ls '$R/usr/bin/$b' '$R/usr/sbin/$b' 2>/dev/null | grep -q ."
 done
+check "kernel modules for the Zero 2 W kernel (v7) present" bash -c "ls -d '$R'/lib/modules/*-rpi-v7 | grep -q ."
+check "onboard Wi-Fi firmware (brcm) kept" test -d "$R/usr/lib/firmware/brcm"
 check "DejaVu fonts" test -f "$R/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 check "apt sources restored to official Raspberry Pi servers" bash -c "! grep -rq 'ocf.berkeley' '$R/etc/apt/'"
 check "no build proxy left behind" test ! -f "$R/etc/apt/apt.conf.d/00microos-build"

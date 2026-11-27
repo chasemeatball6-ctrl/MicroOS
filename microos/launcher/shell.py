@@ -199,11 +199,22 @@ class Shell:
         if info.system:
             mod = importlib.import_module(info.module)
         else:
-            if info.path not in sys.path:
-                sys.path.insert(0, info.path)
-            mod = importlib.import_module(info.module)
+            # third-party apps: load from their own folder under a unique module name,
+            # so several installed apps can all use "main.py" without clashing
+            from importlib import util as iutil
+            name = "mosapp_%s" % info.id
+            src = os.path.join(info.path, info.module + ".py")
+            spec = iutil.spec_from_file_location(name, src, submodule_search_locations=[info.path])
+            mod = iutil.module_from_spec(spec)
+            sys.modules[name] = mod
+            spec.loader.exec_module(mod)
         cls = getattr(mod, "App", None) or getattr(mod, "MainApp")
         return cls(self, info)
+
+    def reload_apps(self):
+        """Re-scan installed apps (after the App Store installs or removes one)."""
+        self.apps_info = {a.id: a for a in registry.discover()}
+        self.home._validate()
 
     def _pause_fg(self):
         if self.fg and self.fg in self.apps:

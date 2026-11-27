@@ -1,0 +1,4 @@
+{"id": "sketchpad", "name": "Sketchpad", "version": "1.0.0", "author": "MicroOS Team", "category": "Creative",
+ "glyph": "brush", "tagline": "Draw with your finger or mouse",
+ "description": "A simple drawing app: pick a colour and brush size, draw with touch or the mouse, undo, clear, and save your drawing to Pictures.",
+ "needs": [], "module": "main"}

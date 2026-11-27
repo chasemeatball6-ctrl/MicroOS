@@ -38,30 +38,8 @@ def app_size(a):
 
 
 def install_mosapp(path):
-    with zipfile.ZipFile(path) as z:
-        names = z.namelist()
-        if "manifest.json" not in names:
-            raise ValueError("manifest.json missing")
-        for n in names:
-            if n.startswith("/") or ".." in n.split("/"):
-                raise ValueError("unsafe path in package")
-        m = json.loads(z.read("manifest.json").decode())
-        aid = m.get("id", "")
-        if not re.match(r"^[a-z][a-z0-9_]{2,31}$", aid):
-            raise ValueError("invalid app id")
-        if aid in {a.id for a in registry.BUILTIN}:
-            raise ValueError("id clashes with a system app")
-        mod = m.get("module", "main")
-        if mod + ".py" not in names:
-            raise ValueError("module %s.py missing" % mod)
-        dest = os.path.join(registry.user_apps_dir(), aid)
-        tmp = dest + ".new"
-        shutil.rmtree(tmp, ignore_errors=True)
-        os.makedirs(tmp)
-        z.extractall(tmp)
-        shutil.rmtree(dest, ignore_errors=True)
-        os.rename(tmp, dest)
-        return m
+    from ..store import catalog
+    return catalog.install_package(path)
 
 
 class App(BaseApp):
@@ -146,10 +124,10 @@ class App(BaseApp):
     def _install(self, p):
         try:
             m = install_mosapp(p)
-        except (ValueError, zipfile.BadZipFile, OSError) as e:
+        except (ValueError, KeyError, zipfile.BadZipFile, OSError) as e:
             self.shell.dialog(Alert("Install failed", str(e)))
             return
-        self.shell.apps_info = {a.id: a for a in registry.discover()}
+        self.shell.reload_apps()
         self.toast("Installed %s" % m.get("name", m["id"]))
         self.sel = m["id"]
 

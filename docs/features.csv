@@ -1039,68 +1039,118 @@ MOS-1037,MOS Device Information,Cameras,Name and device node,Complete,1.0,USB ca
 MOS-1038,MOS Device Information,USB devices,"Product, vendor, IDs",Complete,1.0,-
 MOS-1039,MOS Device Information,Network information,"Hostname, IPs, radios",Complete,1.0,-
 MOS-1040,MOS Device Information,Copy report,To clipboard,Complete,1.0,-
-MOS-1041,Network and connectivity,NetworkManager integration,All Wi-Fi via nmcli,Complete,1.0,Wi-Fi
-MOS-1042,Network and connectivity,Wi-Fi status polling without subprocess,/proc/net/wireless and sysfs,Complete,1.0,Wi-Fi
-MOS-1043,Network and connectivity,Hostname changes,hostnamectl plus /etc/hosts,Complete,1.0,-
-MOS-1044,Network and connectivity,IP address display,In Settings and Device Info,Complete,1.0,Wi-Fi
-MOS-1045,Network and connectivity,Wi-Fi power saving off,Better responsiveness,Complete,1.0,Wi-Fi
-MOS-1046,Network and connectivity,SSH maintenance mode,Enable/disable from Settings,Complete,1.0,Wi-Fi
-MOS-1047,Network and connectivity,SSH via boot file,Raspberry Pi OS ssh file,Complete,1.0,Wi-Fi
-MOS-1048,Network and connectivity,USB Ethernet adapters,Standard Linux drivers via NetworkManager,Partially complete,1.0,USB Ethernet
-MOS-1049,Network and connectivity,Wi-Fi hotspot,Access point mode,Planned,1.1+,Wi-Fi
-MOS-1050,Network and connectivity,VPN,WireGuard/OpenVPN,Planned,1.1+,Wi-Fi
-MOS-1051,Network and connectivity,Mobile data,Cellular modems,Unsupported,—,-
-MOS-1052,Security and privacy,Unprivileged UI process,Interface runs as mos,Complete,1.0,-
-MOS-1053,Security and privacy,Validated root helper,Strict action and argument checks,Complete,1.0,-
-MOS-1054,Security and privacy,Secrets on stdin,Passwords never on command lines,Complete,1.0,-
-MOS-1055,Security and privacy,USB-only mount targets,SD card partitions can't be mounted by the UI,Complete,1.0,-
-MOS-1056,Security and privacy,nosuid/nodev/noexec mounts,USB drives mounted safely,Complete,1.0,USB storage
-MOS-1057,Security and privacy,Service whitelist,Only listed services restartable,Complete,1.0,-
-MOS-1058,Security and privacy,Package name validation,apt package names validated,Complete,1.0,-
-MOS-1059,Security and privacy,Update path restriction,Only home or USB .mosupd files,Complete,1.0,-
-MOS-1060,Security and privacy,Root copy before install,No time-of-check/time-of-use window,Complete,1.0,-
-MOS-1061,Security and privacy,Linux password change,For user mos,Complete,1.0,-
-MOS-1062,Security and privacy,Default password warning,Documented and shown in Settings,Complete,1.0,-
-MOS-1063,Security and privacy,No telemetry,No network traffic by default,Complete,1.0,-
-MOS-1064,Security and privacy,Camera indicator,Visible when a camera runs,Complete,1.0,USB camera
-MOS-1065,Security and privacy,Camera kill switch,Privacy setting,Complete,1.0,USB camera
-MOS-1066,Security and privacy,Private key not in image,Verified by image tests,Complete,1.0,-
-MOS-1067,Security and privacy,File sharing PIN,Required for every client,Complete,1.0,Wi-Fi
-MOS-1068,Security and privacy,Full-disk encryption,Encrypted root filesystem,Unsupported,—,-
-MOS-1069,Security and privacy,Firewall configuration,Built-in firewall UI,Planned,1.1+,-
-MOS-1070,Performance (Raspberry Pi Zero 2 W),No desktop environment,Lite base without X11/Wayland session,Complete,1.0,-
-MOS-1071,Performance (Raspberry Pi Zero 2 W),Single interface process,Apps run in the shell process,Complete,1.0,-
-MOS-1072,Performance (Raspberry Pi Zero 2 W),Lazy imports,Apps load on demand,Complete,1.0,-
-MOS-1073,Performance (Raspberry Pi Zero 2 W),Redraw on change only,Idle CPU near zero,Complete,1.0,-
-MOS-1074,Performance (Raspberry Pi Zero 2 W),Text render cache,700-entry LRU,Complete,1.0,-
-MOS-1075,Performance (Raspberry Pi Zero 2 W),Icon cache,Supersampled icons cached,Complete,1.0,-
-MOS-1076,Performance (Raspberry Pi Zero 2 W),Wallpaper cache,Rendered once per size,Complete,1.0,-
-MOS-1077,Performance (Raspberry Pi Zero 2 W),Disk thumbnail cache,Gallery thumbnails on disk,Complete,1.0,microSD
-MOS-1078,Performance (Raspberry Pi Zero 2 W),ffmpeg offloading,Video/camera scaling in C,Complete,1.0,-
-MOS-1079,Performance (Raspberry Pi Zero 2 W),Preview size cap,640 px camera preview on big screens,Complete,1.0,USB camera
-MOS-1080,Performance (Raspberry Pi Zero 2 W),Background app limit,"Four, one in low-memory mode",Complete,1.0,-
-MOS-1081,Performance (Raspberry Pi Zero 2 W),Cache clearing under pressure,"Text, icons, thumbnails, wallpapers",Complete,1.0,-
-MOS-1082,Performance (Raspberry Pi Zero 2 W),Bounded image sizes,Viewer images at most 2x screen,Complete,1.0,-
-MOS-1083,Performance (Raspberry Pi Zero 2 W),Animation reduction when low on memory,Low-memory mode,Complete,1.0,-
-MOS-1084,Performance (Raspberry Pi Zero 2 W),No network polling,Widgets read cached data,Complete,1.0,-
-MOS-1085,Performance (Raspberry Pi Zero 2 W),Measured RAM on hardware,Real memory figures on a Pi Zero 2 W,Planned,1.1+,Pi Zero 2 W
-MOS-1086,Performance (Raspberry Pi Zero 2 W),Measured boot time on hardware,Real boot timing,Planned,1.1+,Pi Zero 2 W
-MOS-1087,Performance (Raspberry Pi Zero 2 W),GPU-accelerated drawing,OpenGL ES rendering path,Planned,1.1+,-
-MOS-1088,Documentation,README,"Overview, quick start, building",Complete,1.0,-
-MOS-1089,Documentation,Flash instructions,Raspberry Pi Imager guide,Complete,1.0,-
-MOS-1090,Documentation,First-boot guide,Wizard walkthrough,Complete,1.0,-
-MOS-1091,Documentation,Hardware compatibility guide,"Displays, input, camera, power",Complete,1.0,-
-MOS-1092,Documentation,USB camera guide,Using and troubleshooting cameras,Complete,1.0,-
-MOS-1093,Documentation,Touchscreen guide,Gestures and calibration,Complete,1.0,-
-MOS-1094,Documentation,Mouse and keyboard guide,Actions and shortcuts,Complete,1.0,-
-MOS-1095,Documentation,Rotation guide,Rotation and adaptive layouts,Complete,1.0,-
-MOS-1096,Documentation,Power guide,"Shutdown, restart, power button",Complete,1.0,-
-MOS-1097,Documentation,Recovery guide,All recovery paths,Complete,1.0,-
-MOS-1098,Documentation,Update guide,"Packages, signing, rollback",Complete,1.0,-
-MOS-1099,Documentation,Troubleshooting guide,Common problems,Complete,1.0,-
-MOS-1100,Documentation,Architecture document,Components and boot flow,Complete,1.0,-
-MOS-1101,Documentation,Testing report,Tested vs untested,Complete,1.0,-
-MOS-1102,Documentation,Feature inventory,This document,Complete,1.0,-
-MOS-1103,Documentation,Version history,CHANGELOG,Complete,1.0,-
-MOS-1104,Documentation,Progress document,How to resume development,Complete,1.0,-
-MOS-1105,Documentation,Screenshots,Simulator screenshots at several sizes,Complete,1.0,-
+MOS-1041,MOS App Store,App Store app,"Discover, Installed and Add your own tabs",Complete,1.0,-
+MOS-1042,MOS App Store,Built-in offline catalog,Apps shipped in the image install without internet,Complete,1.0,-
+MOS-1043,MOS App Store,One-tap install,Install copies the app and adds it to the home screen,Complete,1.0,-
+MOS-1044,MOS App Store,Featured app banner,Highlighted app on Discover,Complete,1.0,-
+MOS-1045,MOS App Store,App detail pages,"Description, how-to steps, needs, source, size",Complete,1.0,-
+MOS-1046,MOS App Store,Install from .mosapp files,"Downloads, Documents and USB drives scanned",Complete,1.0,USB storage
+MOS-1047,MOS App Store,Upload apps from a PC,Via File Sharing upload into Downloads,Complete,1.0,Wi-Fi
+MOS-1048,MOS App Store,Package validation,"id, name, module, path traversal, links and size checked",Complete,1.0,-
+MOS-1049,MOS App Store,System id protection,Packages can't replace built-in apps,Complete,1.0,-
+MOS-1050,MOS App Store,Atomic install,Staged folder swapped into place,Complete,1.0,-
+MOS-1051,MOS App Store,Updates,Newer catalog version offered as Update,Complete,1.0,-
+MOS-1052,MOS App Store,Remove apps,With app data,Complete,1.0,-
+MOS-1053,MOS App Store,Per-app data folder,app_data_dir for installed apps,Complete,1.0,-
+MOS-1054,MOS App Store,Unique module loading,Several apps can use main.py without clashing,Complete,1.0,-
+MOS-1055,MOS App Store,Online catalog,Optional HTTPS JSON index with SHA-256 checked downloads,Complete,1.0,Internet
+MOS-1056,MOS App Store,Third-party warning,Shown before installing apps from files,Complete,1.0,-
+MOS-1057,MOS App Store,Packaging tool,build/make_mosapp.sh,Complete,1.0,-
+MOS-1058,MOS App Store,App development guide,docs/app_development.md with a complete example,Complete,1.0,-
+MOS-1059,MOS App Store,Signed third-party apps,Publisher signatures for store apps,Planned,1.1+,-
+MOS-1060,MOS App Store,App sandboxing per store app,Process isolation for third-party apps,Planned,1.1+,-
+MOS-1061,Screen Cast (Store app),PC screen casting,Show a PC's screen on the Pi over Wi-Fi,Complete,1.0,Wi-Fi
+MOS-1062,Screen Cast (Store app),No PC install,"Works from Chrome, Edge or Firefox via getDisplayMedia",Complete,1.0,Wi-Fi
+MOS-1063,Screen Cast (Store app),HTTPS with self-signed certificate,Generated on first use; secure context for screen capture,Complete,1.0,-
+MOS-1064,Screen Cast (Store app),4-digit pairing code,Wrong codes refused,Complete,1.0,-
+MOS-1065,Screen Cast (Store app),Single sender,Second sender refused while one is casting,Complete,1.0,-
+MOS-1066,Screen Cast (Store app),Adaptive JPEG quality,Browser lowers quality when the Pi is slow,Complete,1.0,-
+MOS-1067,Screen Cast (Store app),Backpressure,Next frame sent only after the previous is accepted,Complete,1.0,-
+MOS-1068,Screen Cast (Store app),Pi-sized frames,Browser scales to the Pi screen before sending,Complete,1.0,Display
+MOS-1069,Screen Cast (Store app),Background decoding,Frames decoded off the UI thread,Complete,1.0,-
+MOS-1070,Screen Cast (Store app),Fullscreen receiver,"Letterboxed, bars hidden while casting",Complete,1.0,Display
+MOS-1071,Screen Cast (Store app),Cast overlay,"Sender, fps and Stop on tap",Complete,1.0,-
+MOS-1072,Screen Cast (Store app),New code,Cut off old senders,Complete,1.0,-
+MOS-1073,Screen Cast (Store app),Keep screen on while casting,No timeout during a cast,Complete,1.0,-
+MOS-1074,Screen Cast (Store app),Remote control of the PC,Mouse/keyboard back to the PC,Unsupported,—,-
+MOS-1075,Screen Cast (Store app),Audio casting,Sound from the PC,Planned,1.1+,Audio out
+MOS-1076,Screen Cast (Store app),Casting from phones,Mobile browsers lack screen capture,Unsupported,—,-
+MOS-1077,Sketchpad (Store app),Finger and mouse drawing,Smooth strokes,Complete,1.0,Touch
+MOS-1078,Sketchpad (Store app),Colour palette,Nine colours,Complete,1.0,-
+MOS-1079,Sketchpad (Store app),Brush sizes,Four sizes,Complete,1.0,-
+MOS-1080,Sketchpad (Store app),Undo,15 steps,Complete,1.0,-
+MOS-1081,Sketchpad (Store app),Save drawing,PNG to Pictures,Complete,1.0,-
+MOS-1082,Unit Converter (Store app),Unit categories,"Length, weight, temperature, volume, area, speed, data",Complete,1.0,-
+MOS-1083,Unit Converter (Store app),Swap units,One tap,Complete,1.0,-
+MOS-1084,Unit Converter (Store app),Live result,Updates while typing,Complete,1.0,-
+MOS-1085,Snake (Store app),Snake game,"Grows when eating, wraps around edges",Complete,1.0,-
+MOS-1086,Snake (Store app),Swipe controls,Touch swipes steer,Complete,1.0,Touch
+MOS-1087,Snake (Store app),Arrow keys and D-pad,Keyboard and gamepad,Complete,1.0,Keyboard
+MOS-1088,Snake (Store app),Adaptive board,Size from the screen,Complete,1.0,Display
+MOS-1089,Snake (Store app),Best score,Saved per device,Complete,1.0,-
+MOS-1090,Snake (Store app),Speed increase,Faster as you score,Complete,1.0,-
+MOS-1091,Network and connectivity,NetworkManager integration,All Wi-Fi via nmcli,Complete,1.0,Wi-Fi
+MOS-1092,Network and connectivity,Wi-Fi status polling without subprocess,/proc/net/wireless and sysfs,Complete,1.0,Wi-Fi
+MOS-1093,Network and connectivity,Hostname changes,hostnamectl plus /etc/hosts,Complete,1.0,-
+MOS-1094,Network and connectivity,IP address display,In Settings and Device Info,Complete,1.0,Wi-Fi
+MOS-1095,Network and connectivity,Wi-Fi power saving off,Better responsiveness,Complete,1.0,Wi-Fi
+MOS-1096,Network and connectivity,SSH maintenance mode,Enable/disable from Settings,Complete,1.0,Wi-Fi
+MOS-1097,Network and connectivity,SSH via boot file,Raspberry Pi OS ssh file,Complete,1.0,Wi-Fi
+MOS-1098,Network and connectivity,USB Ethernet adapters,Standard Linux drivers via NetworkManager,Partially complete,1.0,USB Ethernet
+MOS-1099,Network and connectivity,Wi-Fi hotspot,Access point mode,Planned,1.1+,Wi-Fi
+MOS-1100,Network and connectivity,VPN,WireGuard/OpenVPN,Planned,1.1+,Wi-Fi
+MOS-1101,Network and connectivity,Mobile data,Cellular modems,Unsupported,—,-
+MOS-1102,Security and privacy,Unprivileged UI process,Interface runs as mos,Complete,1.0,-
+MOS-1103,Security and privacy,Validated root helper,Strict action and argument checks,Complete,1.0,-
+MOS-1104,Security and privacy,Secrets on stdin,Passwords never on command lines,Complete,1.0,-
+MOS-1105,Security and privacy,USB-only mount targets,SD card partitions can't be mounted by the UI,Complete,1.0,-
+MOS-1106,Security and privacy,nosuid/nodev/noexec mounts,USB drives mounted safely,Complete,1.0,USB storage
+MOS-1107,Security and privacy,Service whitelist,Only listed services restartable,Complete,1.0,-
+MOS-1108,Security and privacy,Package name validation,apt package names validated,Complete,1.0,-
+MOS-1109,Security and privacy,Update path restriction,Only home or USB .mosupd files,Complete,1.0,-
+MOS-1110,Security and privacy,Root copy before install,No time-of-check/time-of-use window,Complete,1.0,-
+MOS-1111,Security and privacy,Linux password change,For user mos,Complete,1.0,-
+MOS-1112,Security and privacy,Default password warning,Documented and shown in Settings,Complete,1.0,-
+MOS-1113,Security and privacy,No telemetry,No network traffic by default,Complete,1.0,-
+MOS-1114,Security and privacy,Camera indicator,Visible when a camera runs,Complete,1.0,USB camera
+MOS-1115,Security and privacy,Camera kill switch,Privacy setting,Complete,1.0,USB camera
+MOS-1116,Security and privacy,Private key not in image,Verified by image tests,Complete,1.0,-
+MOS-1117,Security and privacy,File sharing PIN,Required for every client,Complete,1.0,Wi-Fi
+MOS-1118,Security and privacy,Full-disk encryption,Encrypted root filesystem,Unsupported,—,-
+MOS-1119,Security and privacy,Firewall configuration,Built-in firewall UI,Planned,1.1+,-
+MOS-1120,Performance (Raspberry Pi Zero 2 W),No desktop environment,Lite base without X11/Wayland session,Complete,1.0,-
+MOS-1121,Performance (Raspberry Pi Zero 2 W),Single interface process,Apps run in the shell process,Complete,1.0,-
+MOS-1122,Performance (Raspberry Pi Zero 2 W),Lazy imports,Apps load on demand,Complete,1.0,-
+MOS-1123,Performance (Raspberry Pi Zero 2 W),Redraw on change only,Idle CPU near zero,Complete,1.0,-
+MOS-1124,Performance (Raspberry Pi Zero 2 W),Text render cache,700-entry LRU,Complete,1.0,-
+MOS-1125,Performance (Raspberry Pi Zero 2 W),Icon cache,Supersampled icons cached,Complete,1.0,-
+MOS-1126,Performance (Raspberry Pi Zero 2 W),Wallpaper cache,Rendered once per size,Complete,1.0,-
+MOS-1127,Performance (Raspberry Pi Zero 2 W),Disk thumbnail cache,Gallery thumbnails on disk,Complete,1.0,microSD
+MOS-1128,Performance (Raspberry Pi Zero 2 W),ffmpeg offloading,Video/camera scaling in C,Complete,1.0,-
+MOS-1129,Performance (Raspberry Pi Zero 2 W),Preview size cap,640 px camera preview on big screens,Complete,1.0,USB camera
+MOS-1130,Performance (Raspberry Pi Zero 2 W),Background app limit,"Four, one in low-memory mode",Complete,1.0,-
+MOS-1131,Performance (Raspberry Pi Zero 2 W),Cache clearing under pressure,"Text, icons, thumbnails, wallpapers",Complete,1.0,-
+MOS-1132,Performance (Raspberry Pi Zero 2 W),Bounded image sizes,Viewer images at most 2x screen,Complete,1.0,-
+MOS-1133,Performance (Raspberry Pi Zero 2 W),Animation reduction when low on memory,Low-memory mode,Complete,1.0,-
+MOS-1134,Performance (Raspberry Pi Zero 2 W),No network polling,Widgets read cached data,Complete,1.0,-
+MOS-1135,Performance (Raspberry Pi Zero 2 W),Measured RAM on hardware,Real memory figures on a Pi Zero 2 W,Planned,1.1+,Pi Zero 2 W
+MOS-1136,Performance (Raspberry Pi Zero 2 W),Measured boot time on hardware,Real boot timing,Planned,1.1+,Pi Zero 2 W
+MOS-1137,Performance (Raspberry Pi Zero 2 W),GPU-accelerated drawing,OpenGL ES rendering path,Planned,1.1+,-
+MOS-1138,Documentation,README,"Overview, quick start, building",Complete,1.0,-
+MOS-1139,Documentation,Flash instructions,Raspberry Pi Imager guide,Complete,1.0,-
+MOS-1140,Documentation,First-boot guide,Wizard walkthrough,Complete,1.0,-
+MOS-1141,Documentation,Hardware compatibility guide,"Displays, input, camera, power",Complete,1.0,-
+MOS-1142,Documentation,USB camera guide,Using and troubleshooting cameras,Complete,1.0,-
+MOS-1143,Documentation,Touchscreen guide,Gestures and calibration,Complete,1.0,-
+MOS-1144,Documentation,Mouse and keyboard guide,Actions and shortcuts,Complete,1.0,-
+MOS-1145,Documentation,Rotation guide,Rotation and adaptive layouts,Complete,1.0,-
+MOS-1146,Documentation,Power guide,"Shutdown, restart, power button",Complete,1.0,-
+MOS-1147,Documentation,Recovery guide,All recovery paths,Complete,1.0,-
+MOS-1148,Documentation,Update guide,"Packages, signing, rollback",Complete,1.0,-
+MOS-1149,Documentation,Troubleshooting guide,Common problems,Complete,1.0,-
+MOS-1150,Documentation,Architecture document,Components and boot flow,Complete,1.0,-
+MOS-1151,Documentation,Testing report,Tested vs untested,Complete,1.0,-
+MOS-1152,Documentation,Feature inventory,This document,Complete,1.0,-
+MOS-1153,Documentation,Version history,CHANGELOG,Complete,1.0,-
+MOS-1154,Documentation,Progress document,How to resume development,Complete,1.0,-
+MOS-1155,Documentation,Screenshots,Simulator screenshots at several sizes,Complete,1.0,-

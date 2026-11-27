@@ -74,6 +74,30 @@ cat > /etc/motd <<'EOF'
 
 EOF
 
+log "trimming files the Pi Zero 2 W never uses"
+# kernel modules for the original Pi Zero / Pi 1 (ARMv6) - the Zero 2 W boots kernel7 (or kernel8)
+rm -rf /lib/modules/*-rpi-v6
+# firmware for PCIe / PC Wi-Fi chips that cannot be attached to a Zero 2 W
+# (kept: brcm/cypress for the onboard radio, raspberrypi, and USB dongle firmware)
+for d in ath10k ath11k ath12k rtw89 mediatek mrvl qcom amdgpu radeon nvidia i915 intel netronome mellanox; do
+    rm -rf "/usr/lib/firmware/$d"
+done
+# translations, manuals and documentation (copyright files are kept)
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name 'en*' ! -name 'locale.alias' -exec rm -rf {} +
+rm -rf /usr/share/man/* /usr/share/info/* /usr/share/lintian/*
+find /usr/share/doc -type f ! -name 'copyright' -delete
+find /usr/share/doc -type d -empty -delete
+cat > /etc/dpkg/dpkg.cfg.d/01-microos-slim <<'EOF2'
+# MicroOS: keep the image small - no manuals, docs or translations from future package installs
+path-exclude /usr/share/man/*
+path-exclude /usr/share/info/*
+path-exclude /usr/share/doc/*
+path-include /usr/share/doc/*/copyright
+path-exclude /usr/share/locale/*
+path-include /usr/share/locale/en*
+path-include /usr/share/locale/locale.alias
+EOF2
+
 log "precompiling Python bytecode"
 python3 -m compileall -q -j 0 /usr/lib/microos/versions >/dev/null || python3 -m compileall -q /usr/lib/microos/versions >/dev/null
 

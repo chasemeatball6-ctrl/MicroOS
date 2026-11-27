@@ -237,7 +237,7 @@ def build(src_root, out_path, version, private_key, notes="", min_version="1.0.0
     work = tempfile.mkdtemp(prefix="mosbuild-")
     try:
         payload = os.path.join(work, "payload")
-        for part in ("microos", "assets", "wallpapers"):
+        for part in ("microos", "assets", "wallpapers", "store_apps"):
             src = os.path.join(src_root, part)
             if os.path.isdir(src):
                 shutil.copytree(src, os.path.join(payload, part),

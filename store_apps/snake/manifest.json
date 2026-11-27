@@ -1,0 +1,4 @@
+{"id": "snake", "name": "Snake", "version": "1.0.0", "author": "MicroOS Team", "category": "Games",
+ "glyph": "game", "tagline": "Classic snake - swipe, arrow keys or gamepad",
+ "description": "Eat the dots and grow without hitting yourself. Control with swipes, the arrow keys or a USB gamepad's D-pad. The board adapts to the screen size and orientation. Best score is saved.",
+ "needs": [], "module": "main"}

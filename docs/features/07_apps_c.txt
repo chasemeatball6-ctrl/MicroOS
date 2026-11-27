@@ -202,3 +202,58 @@ Cameras | Name and device node | C | USB camera
 USB devices | Product, vendor, IDs | C | -
 Network information | Hostname, IPs, radios | C | -
 Copy report | To clipboard | C | -
+## MOS App Store
+App Store app | Discover, Installed and Add your own tabs | C | -
+Built-in offline catalog | Apps shipped in the image install without internet | C | -
+One-tap install | Install copies the app and adds it to the home screen | C | -
+Featured app banner | Highlighted app on Discover | C | -
+App detail pages | Description, how-to steps, needs, source, size | C | -
+Install from .mosapp files | Downloads, Documents and USB drives scanned | C | USB storage
+Upload apps from a PC | Via File Sharing upload into Downloads | C | Wi-Fi
+Package validation | id, name, module, path traversal, links and size checked | C | -
+System id protection | Packages can't replace built-in apps | C | -
+Atomic install | Staged folder swapped into place | C | -
+Updates | Newer catalog version offered as Update | C | -
+Remove apps | With app data | C | -
+Per-app data folder | app_data_dir for installed apps | C | -
+Unique module loading | Several apps can use main.py without clashing | C | -
+Online catalog | Optional HTTPS JSON index with SHA-256 checked downloads | C | Internet
+Third-party warning | Shown before installing apps from files | C | -
+Packaging tool | build/make_mosapp.sh | C | -
+App development guide | docs/app_development.md with a complete example | C | -
+Signed third-party apps | Publisher signatures for store apps | L | -
+App sandboxing per store app | Process isolation for third-party apps | L | -
+## Screen Cast (Store app)
+PC screen casting | Show a PC's screen on the Pi over Wi-Fi | C | Wi-Fi
+No PC install | Works from Chrome, Edge or Firefox via getDisplayMedia | C | Wi-Fi
+HTTPS with self-signed certificate | Generated on first use; secure context for screen capture | C | -
+4-digit pairing code | Wrong codes refused | C | -
+Single sender | Second sender refused while one is casting | C | -
+Adaptive JPEG quality | Browser lowers quality when the Pi is slow | C | -
+Backpressure | Next frame sent only after the previous is accepted | C | -
+Pi-sized frames | Browser scales to the Pi screen before sending | C | Display
+Background decoding | Frames decoded off the UI thread | C | -
+Fullscreen receiver | Letterboxed, bars hidden while casting | C | Display
+Cast overlay | Sender, fps and Stop on tap | C | -
+New code | Cut off old senders | C | -
+Keep screen on while casting | No timeout during a cast | C | -
+Remote control of the PC | Mouse/keyboard back to the PC | U | -
+Audio casting | Sound from the PC | L | Audio out
+Casting from phones | Mobile browsers lack screen capture | U | -
+## Sketchpad (Store app)
+Finger and mouse drawing | Smooth strokes | C | Touch
+Colour palette | Nine colours | C | -
+Brush sizes | Four sizes | C | -
+Undo | 15 steps | C | -
+Save drawing | PNG to Pictures | C | -
+## Unit Converter (Store app)
+Unit categories | Length, weight, temperature, volume, area, speed, data | C | -
+Swap units | One tap | C | -
+Live result | Updates while typing | C | -
+## Snake (Store app)
+Snake game | Grows when eating, wraps around edges | C | -
+Swipe controls | Touch swipes steer | C | Touch
+Arrow keys and D-pad | Keyboard and gamepad | C | Keyboard
+Adaptive board | Size from the screen | C | Display
+Best score | Saved per device | C | -
+Speed increase | Faster as you score | C | -

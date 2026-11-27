@@ -47,6 +47,8 @@ BUILTIN = [
     A("weather", "Weather", "weather", "microos.applications.weather", "Internet",
       "Forecast from open-meteo.com. Needs internet.", ["internet"]),
     A("screenshot", "Screenshot", "screenshot", "microos.applications.screenshot", "Tools", "Screenshots and screen recording."),
+    A("store", "App Store", "store", "microos.applications.store", "System",
+      "Install apps from the MicroOS catalog or from .mosapp files."),
     A("appmanager", "App Manager", "appmanager", "microos.applications.appmanager", "System", "Installed apps, permissions and packages."),
     A("updates", "Update Center", "update", "microos.applications.updates", "System", "Check for and install MicroOS updates."),
     A("backup", "Backup", "backup", "microos.applications.backup", "System", "Back up and restore your data and settings."),

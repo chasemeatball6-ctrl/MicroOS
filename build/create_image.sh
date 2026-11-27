@@ -99,6 +99,7 @@ log "Installing MicroOS $MOS_VERSION application layer"
 mkdir -p "$APP"
 rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' "$ROOT/microos" "$APP/"
 rsync -a "$ROOT/assets" "$ROOT/wallpapers" "$APP/" 2>/dev/null || true
+rsync -a --delete --exclude '__pycache__' "$ROOT/store_apps" "$APP/"     # App Store catalog (offline)
 cp "$ROOT/README.md" "$APP/" 2>/dev/null || true
 ln -sfn "versions/$MOS_VERSION" "$MNT/usr/lib/microos/current"
 "$HERE/make_keys.sh"
@@ -193,6 +194,8 @@ mcopy -o -i "$B" "$TMPB/cmdline.txt" ::/cmdline.txt
 mcopy -o -i "$B" "$ROOT/boot/MICROOS-README.txt" ::/MICROOS-README.txt
 mcopy -o -i "$B" "$ROOT/boot/microos-wifi.txt.example" ::/microos-wifi.txt.example
 mlabel -i "$B" ::MICROOS >/dev/null 2>&1 || true
+# the ARMv6 kernel (Pi Zero / Pi 1) is never used by the Zero 2 W
+mdel -i "$B" ::/kernel.img ::/initramfs 2>/dev/null || true
 log "cmdline.txt: $(cat "$TMPB/cmdline.txt")"
 
 # ------------------------------------------------------------------ 6. shrink

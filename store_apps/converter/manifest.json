@@ -1,0 +1,4 @@
+{"id": "converter", "name": "Unit Converter", "version": "1.0.0", "author": "MicroOS Team", "category": "Tools",
+ "glyph": "convert", "tagline": "Length, weight, temperature, volume, speed, data",
+ "description": "Convert between common units offline: length, weight, temperature, volume, area, speed and data sizes.",
+ "needs": [], "module": "main"}
