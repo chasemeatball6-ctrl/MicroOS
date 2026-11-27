@@ -302,6 +302,14 @@ class App(BaseApp):
         fs = f.segmented("Text size", [(0.9, "Small"), (1.0, "Default"), (1.2, "Large"), (1.4, "Huge")], s["theme.font_scale"])
         if fs != s["theme.font_scale"]:
             s.set("theme.font_scale", fs)
+        f.section("Screen resolution")
+        from . import resolution as res
+        cur = res.configured()
+        if f.row("Screen resolution", "Set by you: %s" % cur if cur else "Automatic (from the screen)", "display"):
+            self.shell.dialog(Choice("Screen resolution (HDMI)", res.OPTIONS, cur or "auto", lambda v: res.choose(self.shell, v)))
+        f.text("For HDMI screens. After restarting MicroOS asks you to keep the new resolution; if you don't answer "
+               "within 20 seconds (for example because the screen stays black) it goes back automatically. "
+               "1280 × 720 is the smoothest large size for the Pi Zero 2 W.")
         f.section("Detected display")
         m = sh.metrics
         f.info("Resolution", "%d × %d" % sh.backend.size)
@@ -445,7 +453,37 @@ class App(BaseApp):
 
     def p_network(self, ui, f):
         s = self.settings
-        from ..network import wifi
+        from ..network import wifi, internet
+        t = ui.t
+        f.section("Internet")
+        net = self.task("netstatus", internet.status)
+        if net.done:
+            conn = (net.result or {}).get("connected") or []
+            if conn:
+                for dev, typ, state, name in conn:
+                    f.row("Connected via %s" % ("Wi-Fi" if typ == "wifi" else "Ethernet"), name or dev,
+                          "wifi" if typ == "wifi" else "link", "check", True)
+            else:
+                f.row("Not connected", "Join a Wi-Fi network, or plug in a USB Ethernet adapter", "wifi_off", None)
+        else:
+            f.custom(ui.dp(40), lambda r: ui.spinner(r.center, 10))
+        test = self.tasks.get("nettest")
+        if test is not None and not test.done:
+            f.custom(ui.dp(44), lambda r: (ui.spinner((r.x + ui.dp(24), r.centery), 9),
+                                           ui.label("Testing the connection…", r.x + ui.dp(44), r.centery, 13, t["text2"], anchor="ml")))
+        elif f.button("Test internet", "filled", icon="globe_s"):
+            self.tasks["nettest"] = util.Task(internet.test)
+        if test is not None and test.done:
+            ok, steps = test.result or (False, [("Test", False, test.error or "failed")])
+            for name, good, detail in steps:
+                f.row(name, detail, "check" if good else "error", None, icon_color=t["ok"] if good else t["danger"])
+            f.text("You're online." if ok else "Not online - the red step above shows where the problem is.",
+                   color=t["ok"] if ok else t["danger"])
+        if f.row("Refresh status", None, "refresh"):
+            self.tasks.pop("netstatus", None)
+            self.tasks.pop("wifistatus", None)
+            self.tasks.pop("nettest", None)
+        f.section("Wi-Fi")
         st = self.task("wifistatus", wifi.status)
         if f.row("Wi-Fi", (st.result or {}).get("ssid") or ("Checking…" if not st.done else "Not connected"), "wifi"):
             self.shell.launch("wifi")

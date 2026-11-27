@@ -612,6 +612,8 @@ class Shell:
                                     "Restart normally from the power menu.", HIGH, key="safemode", persistent=True)
         if self.settings["sound.startup"]:
             self.sound.startup()
+        from ..settings import resolution
+        resolution.check_pending(self)
         screens.save_boot_splash(self)
 
     def start_wizard(self):

@@ -24,6 +24,22 @@ if grep -q "fsck.mode=force" "$BOOT/cmdline.txt" 2>/dev/null; then
     sed -i 's/ fsck.mode=force//' "$BOOT/cmdline.txt"
 fi
 
+# New screen resolution that was never confirmed: if this is already the second boot
+# with it (the interface never got a "Keep"), restore the previous one and restart.
+if [ -f "$BOOT/microos-res-pending" ]; then
+    read -r mode boots < "$BOOT/microos-res-pending"
+    boots=$(( ${boots:-0} + 1 ))
+    if [ "$boots" -ge 2 ] && [ -f "$BOOT/microos-res-prev.txt" ]; then
+        cp "$BOOT/microos-res-prev.txt" "$BOOT/cmdline.txt"
+        rm -f "$BOOT/microos-res-pending" "$BOOT/microos-res-prev.txt"
+        sync
+        echo "MicroOS: unconfirmed screen resolution $mode reverted" > /dev/kmsg
+        systemctl --no-block reboot
+        exit 0
+    fi
+    echo "$mode $boots" > "$BOOT/microos-res-pending"
+fi
+
 rfkill unblock wifi 2>/dev/null
 rfkill unblock bluetooth 2>/dev/null
 

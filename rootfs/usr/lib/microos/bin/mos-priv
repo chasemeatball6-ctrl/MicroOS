@@ -146,6 +146,57 @@ def a_fsck_next_boot(a):
     print("A full filesystem check will run on the next boot.")
 
 
+# ---------------------------------------------------------------- screen resolution
+RES_PENDING = os.path.join(BOOT, "microos-res-pending")
+RES_PREV = os.path.join(BOOT, "microos-res-prev.txt")
+
+
+def _write_boot(path, text):
+    with open(path + ".tmp", "w") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(path + ".tmp", path)
+
+
+def a_set_resolution(a):
+    need(a, 1)
+    mode = a[0]
+    if mode != "auto":
+        m = re.fullmatch(r"(\d{3,4})x(\d{3,4})", mode)
+        if not m or not (320 <= int(m.group(1)) <= 3840 and 200 <= int(m.group(2)) <= 2160):
+            die("invalid resolution")
+    path = os.path.join(BOOT, "cmdline.txt")
+    with open(path) as f:
+        old = f.read().strip()
+    args = [x for x in old.split() if not x.startswith("video=HDMI-A-1:")]
+    if mode != "auto":
+        args.append("video=HDMI-A-1:%sM@60" % mode)
+    if not os.path.exists(RES_PENDING):           # keep the last *confirmed* command line
+        _write_boot(RES_PREV, old + "\n")
+    _write_boot(path, " ".join(args) + "\n")
+    _write_boot(RES_PENDING, "%s 0\n" % mode)
+    os.sync()
+    print("resolution %s set; restart to apply" % mode)
+
+
+def a_resolution_confirm(a):
+    for f in (RES_PENDING, RES_PREV):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    os.sync()
+
+
+def a_resolution_revert(a):
+    if os.path.exists(RES_PREV):
+        with open(RES_PREV) as f:
+            _write_boot(os.path.join(BOOT, "cmdline.txt"), f.read())
+    a_resolution_confirm(a)
+    print("previous resolution restored; restart to apply")
+
+
 # ---------------------------------------------------------------- system identity
 def a_set_hostname(a):
     need(a, 1)
