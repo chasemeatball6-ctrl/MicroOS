@@ -1,0 +1,10 @@
+"""MicroOS (MOS) - a small Android-inspired shell OS for the Raspberry Pi Zero 2 W."""
+
+PRODUCT = "MicroOS"
+SHORT = "MOS"
+DEVELOPER = "MicroOS Team"
+VERSION = "1.0.0"
+VERSION_NAME = "MOS 1.0"
+BOOT_TEXT = "MICROOS"
+TAGLINE = "A SMALL OS. A BIG EXPERIENCE."
+INIT_TEXT = "MOS SYSTEM INITIALIZING"

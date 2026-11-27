@@ -1,0 +1,788 @@
+"""The MicroOS shell: compositor, window/app manager and main loop.
+
+Responsibilities
+  * owns the display backend, input manager, toolkit, theme and metrics
+  * recomputes layout whenever resolution / rotation / scaling changes
+  * draws status bar, navigation bar, home screen, lock screen, shade,
+    recents, dialogs, virtual keyboard, toasts and the mouse pointer
+  * launches apps lazily, keeps a few in the background, closes the least
+    recently used ones under memory pressure, recovers from app crashes
+  * global gestures and keys (back / home / recents / shade / power)
+  * screen timeout, lock, screensaver, power menu
+"""
+import importlib
+import os
+import sys
+import time
+import traceback
+
+import pygame
+
+from .. import VERSION
+from ..core import log, paths, util, priv
+from ..core.config import Settings
+from ..core.input import InputManager, Ev
+from ..database import db
+from ..display import backend as backends
+from ..display.metrics import Metrics
+from ..rotation import transform
+from ..interface.ui import UI
+from ..interface.text import Text
+from ..interface.icons import Icons
+from ..interface.keyboard import VirtualKeyboard
+from ..themes.palette import Theme, mix
+from ..applications import registry
+from ..notifications.center import NotificationCenter, HIGH
+from ..hardware.sound import Sound
+from ..hardware.monitor import HardwareMonitor
+from ..power.manager import PowerManager
+from . import dialogs, statusbar, navbar, home, lock, shade, recents, powermenu, boot, wizard, wallpaper, screens
+
+L = log.get("shell")
+
+
+class Shell:
+    def __init__(self, backend_kind="auto", size=None, mode="normal", settings=None):
+        paths.ensure_dirs()
+        self.mode_arg = mode            # normal | safe | firstboot | recovery
+        self.settings = settings or Settings()
+        if mode == "safe":
+            self.safe_mode = True
+        else:
+            self.safe_mode = False
+        self.backend = backends.create(backend_kind, size, self.settings["display.fb"])
+        L.info("MicroOS %s starting on %s backend %s", VERSION, self.backend.name, self.backend.size)
+        self.text = Text()
+        self.icons = Icons()
+        self.ui = UI(self.text, self.icons, self.settings)
+        self.input = InputManager(self.settings, self.backend)
+        util.set_waker(self.wake)
+        self.sound = Sound(self.settings)
+        self.notifications = NotificationCenter(self)
+        self.power = PowerManager(self)
+        self.monitor = HardwareMonitor(self)
+        self.osk = VirtualKeyboard(self)
+        self.toasts = dialogs.Toasts()
+        self.apps_info = {a.id: a for a in registry.discover()}
+        self.apps = {}          # running app instances
+        self.recent = []        # MRU app ids
+        self.thumbs = {}
+        self.fg = None          # foreground app id (None = home)
+        self.dialogs = []
+        self.mode = "boot"
+        self.running = True
+        self.shade = shade.Shade(self)
+        self.home = home.Home(self)
+        self.lock = lock.LockScreen(self)
+        self.recents = recents.Recents(self)
+        self.boot = boot.BootSequence(self)
+        self.wizard = None
+        self.screensaver = None
+        self.frame_hooks = []
+        self.pending_screenshot = False
+        self.keep_awake = set()
+        self.canvas = None
+        self.metrics = None
+        self.theme = None
+        self.layout_rev = 0
+        self.wake_flag = False
+        self.next_resize_check = 0
+        self.next_flush = 0
+        self.fps = 0.0
+        self._frame_times = []
+        self.settings.on_change(self._setting_changed)
+        self.apply_theme()
+        self.apply_geometry()
+        self.power.apply_brightness()
+
+    # ------------------------------------------------------------------
+    # configuration
+    def apply_theme(self):
+        s = self.settings
+        mode = "dark" if self.safe_mode else s["theme.mode"]
+        self.theme = Theme(mode, "electric" if self.safe_mode else s["theme.accent"])
+        self.text.bold_all = bool(s["theme.bold_text"])
+        self.text.cache.clear()
+        self.icons.clear()
+        wallpaper.clear_cache()
+        if self.metrics:
+            self.ui.configure(self.canvas, self.metrics, self.theme)
+
+    def apply_geometry(self):
+        s = self.settings
+        rot = transform.norm(s["display.rotation"])
+        phys = self.backend.size
+        lw, lh = transform.logical_size(phys, rot)
+        self.rotation = rot
+        self.canvas = pygame.Surface((lw, lh))
+        self.metrics = Metrics(lw, lh, s["display.scale"], s["theme.font_scale"])
+        self.input.set_geometry(phys, rot)
+        self.ui.configure(self.canvas, self.metrics, self.theme)
+        self.text.cache.clear()
+        self.icons.clear()
+        wallpaper.clear_cache()
+        self.layout_rev += 1
+        L.info("layout: %s rotation %d", self.metrics.describe(), rot)
+
+    def _setting_changed(self, key, value):
+        if key in ("display.rotation", "display.scale", "theme.font_scale") or key == "*":
+            self.apply_geometry()
+        if key.startswith("theme.") or key == "*":
+            self.apply_theme()
+        if key == "display.brightness":
+            self.power.apply_brightness()
+        self.wake()
+
+    def rotate(self, delta=90, force=False):
+        """Manual rotation (there is no rotation sensor). Rotation lock blocks the
+        quick-settings tile and keyboard shortcut; Settings > Display always works."""
+        if self.settings["display.rotation_lock"] and not force:
+            self.toast("Rotation is locked - unlock it in quick settings")
+            return
+        new = (self.settings["display.rotation"] + delta) % 360
+        self.settings.set("display.rotation", new)
+        self.toast("Rotation %d°" % new)
+
+    def wake(self):
+        self.wake_flag = True
+        try:
+            if pygame.display.get_init():
+                pygame.event.post(pygame.event.Event(pygame.USEREVENT))
+        except pygame.error:
+            pass
+
+    # ------------------------------------------------------------------
+    # apps
+    def app_info(self, app_id):
+        return self.apps_info.get(app_id)
+
+    def visible_apps(self):
+        hidden = set(self.settings["apps.hidden"] or [])
+        return sorted((a for a in self.apps_info.values() if a.id not in hidden), key=lambda a: a.name.lower())
+
+    def launch(self, app_id, intent=None):
+        info = self.apps_info.get(app_id)
+        if not info:
+            self.toast("App not found: %s" % app_id)
+            return None
+        if "camera" in info.needs and not self.settings["camera.allowed"]:
+            self.dialog(dialogs.Confirm("Camera access is off",
+                                        "Allow apps to use the camera? You can change this in Settings > Privacy.",
+                                        "Allow", lambda: (self.settings.set("camera.allowed", True), self.launch(app_id, intent))))
+            return None
+        self._pause_fg()
+        app = self.apps.get(app_id)
+        try:
+            if app is None:
+                app = self._instantiate(info)
+                self.apps[app_id] = app
+                app.open(intent)
+            else:
+                app.resume()
+                if intent is not None:
+                    app.open(intent)
+        except Exception as e:
+            self._crash(app_id, e)
+            return None
+        self.fg = app_id
+        if app_id in self.recent:
+            self.recent.remove(app_id)
+        self.recent.insert(0, app_id)
+        self.home.close_overlays()
+        self.shade.close()
+        self.recents.open = False
+        self._enforce_app_limit()
+        self.wake()
+        return app
+
+    def _instantiate(self, info):
+        if info.system:
+            mod = importlib.import_module(info.module)
+        else:
+            if info.path not in sys.path:
+                sys.path.insert(0, info.path)
+            mod = importlib.import_module(info.module)
+        cls = getattr(mod, "App", None) or getattr(mod, "MainApp")
+        return cls(self, info)
+
+    def _pause_fg(self):
+        if self.fg and self.fg in self.apps:
+            self.capture_thumb(self.fg)
+            try:
+                self.apps[self.fg].pause()
+            except Exception:
+                L.exception("pause failed")
+        self.ui.focus = None
+
+    def capture_thumb(self, app_id):
+        try:
+            r = self.content_rect()
+            sub = self.canvas.subsurface(r.clip(self.canvas.get_rect()))
+            w = self.ui.dp(150)
+            h = max(1, int(sub.get_height() * w / float(max(1, sub.get_width()))))
+            self.thumbs[app_id] = pygame.transform.smoothscale(sub, (w, h))
+        except (ValueError, pygame.error):
+            pass
+
+    def go_home(self):
+        self._pause_fg()
+        self.fg = None
+        self.recents.open = False
+        self.shade.close()
+        self.home.close_overlays()
+        self.home.page_to(0)
+
+    def close_app(self, app_id):
+        app = self.apps.pop(app_id, None)
+        if app:
+            try:
+                app.close()
+            except Exception:
+                L.exception("close failed")
+        self.thumbs.pop(app_id, None)
+        if app_id in self.recent:
+            self.recent.remove(app_id)
+        if self.fg == app_id:
+            self.fg = None
+        # drop module references for third party apps; system modules stay importable
+        self.wake()
+
+    def close_all_apps(self):
+        for a in list(self.apps):
+            self.close_app(a)
+
+    def _enforce_app_limit(self):
+        limit = 1 if self.monitor.low_memory else 4
+        bg = [a for a in self.recent if a in self.apps and a != self.fg]
+        for a in bg[limit:]:
+            L.info("closing background app %s (limit %d)", a, limit)
+            self.close_app(a)
+        # apps that don't want to live in background
+        for a in list(self.apps):
+            if a != self.fg and not self.apps[a].keep_alive:
+                self.close_app(a)
+
+    def reclaim_memory(self):
+        for a in [x for x in self.recent if x != self.fg]:
+            self.close_app(a)
+        self.text.cache.clear()
+        self.icons.clear()
+        self.thumbs.clear()
+        wallpaper.clear_cache()
+        import gc
+        gc.collect()
+
+    def _crash(self, app_id, exc):
+        tb = traceback.format_exc()
+        L.error("app %s crashed:\n%s", app_id, tb)
+        try:
+            db.x("INSERT INTO crashes(app,error,ts) VALUES(?,?,?)", (app_id, tb[-2000:], time.time()))
+        except Exception:
+            pass
+        name = self.apps_info[app_id].name if app_id in self.apps_info else app_id
+        self.close_app(app_id)
+        self.fg = None
+        self.dialog(dialogs.Confirm("%s stopped" % name, "%s: %s" % (exc.__class__.__name__, str(exc)[:160]),
+                                    "Restart app", lambda: self.launch(app_id), cancel="Close"))
+
+    def current_app(self):
+        return self.apps.get(self.fg) if self.fg else None
+
+    def keep_screen_on(self):
+        app = self.current_app()
+        return bool(self.keep_awake) or bool(app and getattr(app, "keep_screen_on", False))
+
+    # ------------------------------------------------------------------
+    # dialogs, toasts
+    def dialog(self, d):
+        self.dialogs.append(d)
+        self.wake()
+        return d
+
+    def toast(self, msg, secs=2.5):
+        self.toasts.add(msg, secs)
+        self.wake()
+
+    def confirm(self, title, message, ok, on_ok, danger=False):
+        return self.dialog(dialogs.Confirm(title, message, ok, on_ok, danger=danger))
+
+    def prompt(self, title, value, on_ok, **kw):
+        return self.dialog(dialogs.Prompt(title, value, on_ok, **kw))
+
+    def menu(self, pos, items, title=None):
+        return self.dialog(dialogs.Menu(pos, items, title))
+
+    # ------------------------------------------------------------------
+    # navigation
+    def back(self):
+        if self.dialogs:
+            self.dialogs.pop()
+        elif self.shade.is_open():
+            self.shade.close()
+        elif self.recents.open:
+            self.recents.open = False
+        elif self.ui.focus:
+            self.ui.focus = None
+        elif self.mode != "main":
+            if self.mode == "wizard" and self.wizard:
+                self.wizard.back()
+        elif self.fg:
+            app = self.apps.get(self.fg)
+            handled = False
+            try:
+                handled = app.back() if app else False
+            except Exception as e:
+                self._crash(self.fg, e)
+                return
+            if not handled:
+                self.go_home()
+        else:
+            self.home.back()
+        self.wake()
+
+    def toggle_recents(self):
+        if self.mode != "main":
+            return
+        if self.fg:
+            self.capture_thumb(self.fg)
+        self.recents.open = not self.recents.open
+        self.shade.close()
+
+    def screenshot(self, notify=True):
+        os.makedirs(paths.SCREENSHOTS, exist_ok=True)
+        name = time.strftime("Screenshot_%Y%m%d_%H%M%S.png")
+        path = os.path.join(paths.SCREENSHOTS, name)
+        try:
+            pygame.image.save(self.canvas, path)
+        except pygame.error as e:
+            self.toast("Screenshot failed: %s" % e)
+            return None
+        if notify:
+            self.notifications.post("screenshot", "Screenshot saved", name, 1,
+                                    action=lambda: self.launch("gallery", {"open": path}))
+        return path
+
+    # ------------------------------------------------------------------
+    # layout
+    def osk_visible(self):
+        if not self.ui.focus:
+            return False
+        mode = self.settings["keyboard.osk"]
+        if mode == "never":
+            return False
+        if mode == "always":
+            return True
+        kinds = self.input.kinds_present()
+        if "keyboard" not in kinds:
+            return True
+        return self.input.last_touch_time > self.input.last_keyboard_time
+
+    def bars(self):
+        app = self.current_app()
+        full = self.mode == "main" and app is not None and app.fullscreen and not self.recents.open
+        m = self.metrics
+        sb = 0 if full else self.ui.dp(20 if m.compact else 24)
+        if full or self.mode in ("boot", "screensaver"):
+            nav = 0
+        elif self.mode in ("lock", "wizard"):
+            nav = 0
+        elif self.settings["nav.mode"] == "gestures":
+            nav = self.ui.dp(16)
+        else:
+            nav = self.ui.dp(36 if m.compact else 42)
+        return sb, nav
+
+    def content_rect(self):
+        W, H = self.canvas.get_size()
+        sb, nav = self.bars()
+        osk = self.osk.height(self.ui) if self.osk_visible() else 0
+        return pygame.Rect(0, sb, W, max(10, H - sb - nav - osk))
+
+    def screen_rect(self):
+        return self.canvas.get_rect()
+
+    # ------------------------------------------------------------------
+    # frame
+    def frame(self, ev, present=True):
+        ui = self.ui
+        ui.begin(ev)
+        t0 = time.monotonic()
+        try:
+            self.draw()
+        except Exception as e:
+            # a crash in the foreground app must not take the shell down
+            if self.fg:
+                self.ui.clip_stack = []
+                self.ui.scroll_stack = []
+                self.canvas.set_clip(None)
+                self._crash(self.fg, e)
+            else:
+                raise
+        # global keys not consumed by widgets
+        for k in list(ui.keys):
+            self.global_key(k)
+        ui.end()
+        self.canvas.set_clip(None)
+        self.overlay_effects()
+        if present:
+            self.backend.present(self.canvas, self.rotation)
+            if self.pending_screenshot and self.ui.state.get("shade:amt", 0) < 0.01:
+                self.pending_screenshot = False
+                self.screenshot()
+            for hook in list(self.frame_hooks):
+                try:
+                    hook(self.canvas)
+                except Exception:
+                    L.exception("frame hook failed")
+                    self.frame_hooks.remove(hook)
+        dt = time.monotonic() - t0
+        self._frame_times.append(dt)
+        if len(self._frame_times) > 30:
+            self._frame_times.pop(0)
+
+    def draw(self):
+        ui = self.ui
+        t = self.theme
+        W, H = self.canvas.get_size()
+        screen = self.canvas.get_rect()
+        if self.mode == "boot":
+            self.boot.draw(ui, screen)
+            if self.boot.finished():
+                self._after_boot()
+            return
+        if self.mode == "screensaver":
+            self.screensaver.draw(ui, screen)
+            return
+        if self.mode == "wizard":
+            self.wizard.draw(ui, screen)
+            self.draw_overlays(screen)
+            return
+        if self.mode == "lock":
+            self.lock.draw(ui, screen)
+            statusbar.draw(self, ui, pygame.Rect(0, 0, W, self.bars()[0]), transparent=True)
+            self.draw_overlays(screen)
+            return
+        # main
+        sb, nav = self.bars()
+        content = self.content_rect()
+        app = self.current_app()
+        if app is None:
+            wallpaper.draw(self, ui, screen)
+            self.home.draw(ui, pygame.Rect(0, sb, W, H - sb - nav))
+        else:
+            self.canvas.fill(t["bg"])
+            r = content if not app.fullscreen else pygame.Rect(0, 0, W, H - (self.osk.height(ui) if self.osk_visible() else 0))
+            app.draw(ui, r)
+            ui.clip_stack = []
+            ui.scroll_stack = []
+            self.canvas.set_clip(None)
+        if sb:
+            statusbar.draw(self, ui, pygame.Rect(0, 0, W, sb), transparent=app is None)
+        if nav:
+            navbar.draw(self, ui, pygame.Rect(0, H - nav, W, nav), transparent=app is None)
+        if self.osk_visible():
+            kh = self.osk.height(ui)
+            self.osk.draw(ui, pygame.Rect(0, H - nav - kh, W, kh))
+        navbar.edge_gestures(self, ui, screen, sb, nav)
+        if self.recents.open:
+            self.recents.draw(ui, pygame.Rect(0, sb, W, H - sb - nav))
+        self.draw_overlays(screen)
+
+    def draw_overlays(self, screen):
+        ui = self.ui
+        self.shade.draw(ui, screen)
+        statusbar.banner(self, ui, screen)
+        for d in list(self.dialogs):
+            if d is self.dialogs[-1]:
+                d.draw(ui, screen)
+            if d.closed and d in self.dialogs:
+                self.dialogs.remove(d)
+        self.toasts.draw(ui, screen)
+
+    def overlay_effects(self):
+        ui = self.ui
+        a = self.power.soft_dim_alpha()
+        if a > 0:
+            s = pygame.Surface(self.canvas.get_size(), pygame.SRCALPHA)
+            s.fill((0, 0, 0, a))
+            self.canvas.blit(s, (0, 0))
+        if self.settings["display.magnifier"] and self.mode == "main":
+            self._magnifier()
+        if self.settings["dev.show_touches"] and ui.down:
+            pygame.draw.circle(self.canvas, self.theme["accent"], (ui.px, ui.py), ui.dp(14), 2)
+        if self.settings["dev.show_fps"] and self._frame_times:
+            avg = sum(self._frame_times) / len(self._frame_times)
+            ui.label("%.1f ms/frame" % (avg * 1000), 4, self.canvas.get_height() - 4, 10, (0, 255, 120), anchor="bl")
+        if self.backend.soft_cursor:
+            self.input.pointer.draw(self.canvas, self.metrics.scale, self.theme["accent"])
+
+    def _magnifier(self):
+        ui = self.ui
+        W, H = self.canvas.get_size()
+        src_w = W // 4
+        src_h = H // 6
+        x = min(max(0, ui.px - src_w // 2), W - src_w)
+        y = min(max(0, ui.py - src_h // 2), H - src_h)
+        try:
+            sub = self.canvas.subsurface((x, y, src_w, src_h)).copy()
+        except ValueError:
+            return
+        big = pygame.transform.scale(sub, (src_w * 2, src_h * 2))
+        bx = W - big.get_width() - ui.dp(8) if ui.px < W // 2 else ui.dp(8)
+        by = self.bars()[0] + ui.dp(8)
+        self.canvas.blit(big, (bx, by))
+        pygame.draw.rect(self.canvas, self.theme["accent"], (bx, by, big.get_width(), big.get_height()), 2)
+
+    def global_key(self, k):
+        key = k.key
+        if self.mode == "boot":
+            return
+        if key in ("esc", "back") or (key == "backspace" and not self.ui.focus):
+            self.back()
+        elif key in ("super", "homepage"):
+            if self.mode == "main":
+                self.go_home()
+        elif key == "recents":
+            self.toggle_recents()
+        elif key == "menu":
+            if self.mode == "main":
+                self.shade.toggle()
+        elif key == "print":
+            self.screenshot()
+        elif key == "volumeup" or key == "volumedown" or key == "mute":
+            v = self.settings["sound.volume"]
+            v = 0 if key == "mute" else v + (10 if key == "volumeup" else -10)
+            v = self.sound.set_volume(v)
+            self.shade.show_hud("volume", v)
+        elif key in ("brightnessup", "brightnessdown"):
+            b = self.settings["display.brightness"] + (10 if key == "brightnessup" else -10)
+            self.power.set_brightness(b)
+            self.shade.show_hud("brightness", self.settings["display.brightness"])
+        elif key == "r" and {"ctrl", "alt"} <= k.mods:
+            self.rotate(90)
+        elif key == "f5" and self.settings["dev.enabled"]:
+            self.apply_geometry()
+
+    # ------------------------------------------------------------------
+    # state transitions
+    def _after_boot(self):
+        if self.mode_arg == "firstboot" or not self.settings["setup.done"]:
+            self.start_wizard()
+        else:
+            self.mode = "lock"
+            self.lock.reset()
+            for a in self.settings["startup.apps"] or []:
+                if a in self.apps_info and not self.safe_mode:
+                    try:
+                        app = self._instantiate(self.apps_info[a])
+                        self.apps[a] = app
+                        app.open(None)
+                        self.recent.append(a)
+                    except Exception:
+                        L.exception("startup app %s failed", a)
+        if self.safe_mode:
+            self.notifications.post("recovery", "Safe mode", "Custom settings and startup apps are disabled. "
+                                    "Restart normally from the power menu.", HIGH, key="safemode", persistent=True)
+        if self.settings["sound.startup"]:
+            self.sound.startup()
+        screens.save_boot_splash(self)
+
+    def start_wizard(self):
+        self.wizard = wizard.Wizard(self)
+        self.mode = "wizard"
+
+    def finish_wizard(self):
+        self.settings.set("setup.done", True)
+        self.wizard = None
+        self.mode = "main"
+        self.fg = None
+        self.toast("Welcome to MicroOS")
+
+    def unlock(self):
+        self.mode = "main"
+        self.wake()
+
+    def lock_now(self):
+        if self.settings["setup.done"] and self.mode == "main":
+            self.mode = "lock"
+            self.lock.reset()
+            self.shade.close()
+
+    def on_screen_off(self):
+        self.lock_now()
+        if self.mode == "screensaver":
+            self.mode = "lock"
+        # release camera etc.
+        app = self.current_app()
+        if app and getattr(app, "uses_camera", False):
+            self._pause_fg()
+            self.fg = None
+
+    def start_screensaver(self):
+        from .screensaver import Screensaver
+        self.screensaver = Screensaver(self, self.mode)
+        self.lock_now()
+        self.mode = "screensaver"
+        self.wake()
+
+    def stop_screensaver(self):
+        self.mode = "lock" if self.settings["setup.done"] else "main"
+        self.screensaver = None
+        self.power.activity()
+
+    def open_power_menu(self):
+        self.dialog(powermenu.PowerMenu(self))
+
+    def show_system_screen(self, kind):
+        screens.draw_system_screen(self, kind)
+        self.backend.present(self.canvas, self.rotation)
+
+    def save_session(self):
+        try:
+            self.settings.save()
+        except OSError:
+            pass
+
+    # ------------------------------------------------------------------
+    # event pre-processing
+    def handle_power_event(self, ev):
+        if ev.key == "long":
+            self.power.shutdown("poweroff")
+            return
+        if not self.power.screen_on:
+            self.power.screen_on_()
+            return
+        act = self.settings["power.button_short"]
+        if act == "screen":
+            self.power.screen_off()
+        elif act == "sleep":
+            self.power.screen_off()
+        else:
+            if self.dialogs and isinstance(self.dialogs[-1], powermenu.PowerMenu):
+                self.dialogs.pop()
+            else:
+                self.open_power_menu()
+
+    def preprocess(self, ev):
+        """Return True if the event was consumed before reaching the UI."""
+        if ev.type == "quit":
+            self.running = False
+            return True
+        if ev.type == "power":
+            self.handle_power_event(ev)
+            return True
+        if ev.type == "devices":
+            self.wake()
+            return False
+        if ev.type in ("down", "move", "up", "key", "wheel", "rclick", "hover", "pinch"):
+            if not self.power.screen_on:
+                if ev.type in ("down", "key", "rclick"):
+                    self.power.screen_on_()
+                return True
+            if self.mode == "screensaver" and ev.type in ("down", "key", "rclick"):
+                self.stop_screensaver()
+                return True
+            dim = self.power.dimmed
+            self.power.activity()
+            if dim and ev.type == "down":
+                return False
+        return False
+
+    # ------------------------------------------------------------------
+    def periodic(self, now):
+        if now >= self.next_resize_check:
+            self.next_resize_check = now + 5.0
+            new = self.backend.poll_resize()
+            if new:
+                self.apply_geometry()
+                self.input.set_geometry(new, self.rotation)
+        if self.power.screen_on and self.mode != "boot":
+            self.monitor.check(now)
+            self.power.tick()
+            if self.mode == "main":
+                self._enforce_app_limit()
+        if now >= self.next_flush:
+            self.next_flush = now + 2.0
+            self.settings.flush_if_dirty()
+        self.boot_ok_mark(now)
+
+    _boot_marked = False
+
+    def boot_ok_mark(self, now):
+        """Tell the session supervisor that the UI started successfully (resets the crash counter)."""
+        if not self._boot_marked and self.mode != "boot" and now - self.started > 30:
+            self._boot_marked = True
+            try:
+                os.makedirs(paths.RUN_DIR, exist_ok=True)
+                with open(os.path.join(paths.RUN_DIR, "ui-ok"), "w") as f:
+                    f.write(str(time.time()))
+            except OSError:
+                pass
+
+    def compute_timeout(self, now):
+        ui = self.ui
+        if ui.anim_req and self.power.screen_on:
+            return (1 / 20.0) if self.settings["power.saver"] else (1 / 30.0)
+        deadlines = [now + 1.0]
+        if ui.tick_at:
+            deadlines.append(ui.tick_at)
+        # minute boundary for the clock
+        deadlines.append(now + (60 - time.localtime().tm_sec) + 0.05)
+        d = self.power.deadline()
+        if d:
+            deadlines.append(d)
+        if self.notifications.banner:
+            deadlines.append(self.notifications.banner_until)
+        return max(0.0, min(deadlines) - now)
+
+    def run(self, script=None):
+        """Main loop. script: optional iterable of Ev for automated tests."""
+        self.started = time.monotonic()
+        self.boot.start()
+        last_draw = 0.0
+        while self.running:
+            now = time.monotonic()
+            self.periodic(now)
+            timeout = self.compute_timeout(now)
+            if script is not None:
+                evs = script.next_events(self)
+                if evs is None:
+                    break
+            else:
+                evs = self.input.poll(timeout)
+            evs = coalesce(evs)
+            consumed = [e for e in evs if self.preprocess(e)]
+            evs = [e for e in evs if e not in consumed]
+            if not self.running:
+                break
+            if not self.power.screen_on:
+                continue
+            now = time.monotonic()
+            due = self.ui.anim_req or self.wake_flag or (self.ui.tick_at and now >= self.ui.tick_at - 0.01) \
+                or now - last_draw >= 1.0 or consumed
+            if not evs and not due:
+                continue
+            self.wake_flag = False
+            if not evs:
+                self.frame(None)
+            for i, e in enumerate(evs):
+                self.frame(e, present=(i == len(evs) - 1))
+            last_draw = time.monotonic()
+        self.shutdown_cleanup()
+
+    def shutdown_cleanup(self):
+        self.close_all_apps()
+        self.settings.flush_if_dirty(0)
+        db.close()
+        self.backend.close()
+
+
+def coalesce(evs):
+    """Merge consecutive pointer moves so slow frames don't build a backlog."""
+    out = []
+    for e in evs:
+        if out and e.type in ("move", "hover") and out[-1].type == e.type and out[-1].src == e.src:
+            out[-1] = e
+        else:
+            out.append(e)
+    return out

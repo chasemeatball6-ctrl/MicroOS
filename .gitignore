@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+/out/
+/build/cache/
+/build/work/
+/build/keys/*.pem
+!/build/keys/microos-update-public.pem
+*.img
+*.img.xz
