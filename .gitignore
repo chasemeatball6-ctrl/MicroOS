@@ -7,3 +7,9 @@ __pycache__/
 !/build/keys/microos-update-public.pem
 *.img
 *.img.xz
+tests/qemu/*.img
+tests/qemu/*.ppm
+tests/qemu/*.png
+tests/qemu/*.dtb
+tests/qemu/*.log
+tests/qemu/qmp.sock

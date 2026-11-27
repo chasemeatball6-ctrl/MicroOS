@@ -13,7 +13,7 @@ does not prove hardware compatibility.
 ## 2. Tested in emulation / virtual environments
 
 ### 2a. Built image, offline checks (`build/test_image.sh`) — x86-64 host, image mounted
-Result of the last run on the shipped image: see `out/test-report.txt`.
+Result on the shipped image `MicroOS-1.0.0.img` (2026-11-27): **75 passed, 0 failed** (`out/test-report.txt`).
 
 * 74 checks: partition table, boot files for the Zero 2 W (`kernel7.img`, `bcm2710-rpi-zero-2-w.dtb`,
   `initramfs7`), `cmdline.txt` / `config.txt` changes, ext4 consistency (`e2fsck -n`), MicroOS files and
@@ -24,9 +24,9 @@ Result of the last run on the shipped image: see `out/test-report.txt`.
   every MicroOS module imports, `mos-priv` rejects 5 kinds of invalid input.
 * **The MicroOS interface run inside the image under ARM emulation**: boots headless, reaches the lock
   screen, opens and closes all 30 apps, rotates the screen.
-  First run: 73/74 passed — Terminal failed because the test chroot lacked `/dev/pts`
+  First build: 73/74 passed — Terminal failed because the test chroot lacked `/dev/pts`
   (test environment issue). Fixed in the test, and Terminal now reports a missing pty instead of
-  crashing. Re-run on the rebuilt image: see `out/test-report.txt`.
+  crashing. Shipped image: 30 apps, 0 crashes.
 
 ### 2b. Full-system boot of the image in QEMU (`raspi3b` machine)
 QEMU's `raspi3b` emulates the BCM2837 (same family as the Zero 2 W's BCM2710A1) but not the
@@ -34,7 +34,31 @@ VideoCore display pipeline (vc4 KMS), Wi-Fi, Bluetooth, GPIO or the real SD host
 device tree and the 64-bit kernel from the image's boot partition were used (QEMU cannot run the
 GPU firmware that normally reads `config.txt`).
 
-EMULATED_BOOT_RESULT
+Script: `tests/qemu/` (`boot_qemu.sh`, `orchestrate.sh`, `qin.py`). Observed:
+
+| Step | Result |
+|---|---|
+| Kernel + root filesystem from the image's SD card | ✅ boots (without the initramfs, which waits on hardware QEMU lacks) |
+| systemd 257 first boot, hostname `microos` | ✅ |
+| `microos-bootcfg.service` | ✅ finished |
+| `microos.service` → `mos-session` → MicroOS | ✅ started; pygame 2.6.1 / SDL 2.32.4 |
+| Framebuffer backend on `/dev/fb0` (800×480, 32 bpp) | ✅ renders; first-boot wizard shown (screenshot `docs/screenshots/qemu_boot_wizard.png`) |
+| Input device hot-plug (USB keyboard + tablet appear after start) | ✅ detected and opened by MicroOS as user `mos` |
+| Interface stability marker (failure counter reset after 30 s) | ✅ |
+| Typing / clicking through QEMU | ⚠️ not testable: an independent root-level evdev logger also received **no** events — QEMU's emulated USB (dwc2) did not deliver HID input to the guest. Input therefore remains **untested on a booted system**; the event-translation code is covered only by code review |
+| Boot time | ≈4 min to MicroOS under full-system emulation (TCG on x86) — **not representative** of a real Pi; not measured on hardware |
+
+Bugs found and fixed through this boot test:
+
+1. **Wrong colours** — the framebuffer used BGR order; MicroOS assumed XRGB. The backend now reads the
+   real channel offsets/lengths and pan offset from the kernel (`FBIOGET_VSCREENINFO`); verified
+   correct in emulation.
+2. **Instant reset when systemd armed the watchdog** — QEMU's BCM2835 power-management model resets
+   immediately when the watchdog is armed (real hardware arms a timer). Emulated runs therefore pass
+   `systemd.watchdog_sec=off`; the shipped image keeps the 15 s hardware watchdog.
+3. **`systemd-firstboot.service`** ran on first boot and could wait for console input on a real
+   device → now masked (MicroOS has its own wizard). Checked by `test_image.sh`.
+4. Terminal crashed without `/dev/pts` (test chroot) → handled gracefully.
 
 ### 2c. Simulator (x86-64, SDL dummy driver) — real MicroOS code, synthetic input
 | Test | Coverage | Result |

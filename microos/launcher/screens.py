@@ -31,14 +31,13 @@ def logo(size):
     c = big / 2.0
     r = big * 0.46
     w = max(2, int(big * 0.07))
-    steps = 72
-    for i in range(steps):
-        a0 = 2 * math.pi * i / steps
-        a1 = 2 * math.pi * (i + 1.3) / steps
-        col = mix(BRAND_BLUE, BRAND_PURPLE, (math.cos(a0 - math.pi * 0.75) + 1) / 2)
-        rect = pygame.Rect(0, 0, 2 * r, 2 * r)
-        rect.center = (c, c)
-        pygame.draw.arc(surf, col, rect, a0, a1, w)
+    # gradient ring: diagonal blue->purple gradient masked by a clean annulus (no arc seams)
+    grad = pygame.transform.smoothscale(_gradient_square(), (big, big))
+    ring = pygame.Surface((big, big), pygame.SRCALPHA)
+    pygame.draw.circle(ring, (255, 255, 255, 255), (c, c), r + w / 2.0)
+    pygame.draw.circle(ring, (0, 0, 0, 0), (c, c), r - w / 2.0)
+    grad.blit(ring, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    surf.blit(grad, (0, 0))
     pts = [(-0.42, 0.30), (-0.42, -0.26), (0.0, 0.16), (0.42, -0.26), (0.42, 0.30)]
     pts = [(c + x * big * 0.5 * 0.95, c + y * big * 0.5 * 0.95) for x, y in pts]
     lw = max(2, int(big * 0.085))
@@ -51,6 +50,15 @@ def logo(size):
     s = pygame.transform.smoothscale(surf, (size, size))
     _logo_cache[size] = s
     return s
+
+
+def _gradient_square():
+    g = pygame.Surface((16, 16), pygame.SRCALPHA)
+    for y in range(16):
+        for x in range(16):
+            t = (x + (15 - y)) / 30.0
+            g.set_at((x, y), (*mix(BRAND_PURPLE, BRAND_BLUE, t), 255))
+    return g
 
 
 SCREENS = {
