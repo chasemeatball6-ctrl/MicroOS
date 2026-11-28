@@ -1,0 +1,32 @@
+name: Publish MicroOS image
+on:
+  push:
+    branches: [image-parts]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join the parts and check them
+        id: join
+        run: |
+          n=$(ls parts/MicroOS.img.xz.part* 2>/dev/null | wc -l)
+          echo "found $n of 11 parts"
+          if [ "$n" -lt 11 ]; then echo "ready=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          cat parts/MicroOS.img.xz.part* > MicroOS-1.0.0.img.xz
+          cp parts/MicroOS.img.xz.sha256 check.sha256
+          sed -i 's/MicroOS.img.xz/MicroOS-1.0.0.img.xz/' check.sha256
+          sha256sum -c check.sha256
+          cp check.sha256 MicroOS-1.0.0.img.xz.sha256
+          echo "ready=yes" >> "$GITHUB_OUTPUT"
+      - name: Publish the download page
+        if: steps.join.outputs.ready == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v1.0.0 --yes --cleanup-tag 2>/dev/null || true
+          gh release create v1.0.0 MicroOS-1.0.0.img.xz MicroOS-1.0.0.img.xz.sha256 \
+            --target main --title "MicroOS 1.0" --notes-file parts/RELEASE.md
