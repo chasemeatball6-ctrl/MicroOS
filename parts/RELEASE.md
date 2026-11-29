@@ -1,8 +1,15 @@
-## MicroOS 1.0.2 for Raspberry Pi Zero 2 W
+## MicroOS 1.0.3 for Raspberry Pi Zero 2 W
 
-**Download `MicroOS-1.0.2.img.xz` below** (one file, no joining needed).
+**Download `MicroOS-1.0.3.img.xz` below** (one file, no joining needed).
 
-### What's new in 1.0.2
+### What's new in 1.0.3
+- **Smoother animations and scrolling:** frames no longer wait an extra frame after drawing (up to about 2x the frame rate on the Pi).
+- Idle screens redraw every 10 s instead of every second: less CPU use and heat, so the Pi slows itself down less.
+- No more pauses from Python's memory clean-up during animations.
+- The CPU speeds up sooner when you touch or scroll, and runs at full speed for the first 30 s of boot.
+- Swap: compressed RAM plus a 1 GB swap file on the SD card for overflow; unneeded boot services switched off.
+
+### Also in 1.0.2
 - **Ribbon camera support:** Raspberry Pi camera modules on the camera connector work in Camera and QR Scanner (live preview, full-resolution photos, video). The Zero 2 W needs a *Pi Zero camera cable* (22-pin). Connect it with the Pi turned off.
 
 ### Also in 1.0.1
@@ -14,11 +21,11 @@
 ### Put it on an SD card
 1. Install **Raspberry Pi Imager** from raspberrypi.com/software
 2. Choose Device → **Raspberry Pi Zero 2 W**
-3. Choose OS → **Use custom** → pick `MicroOS-1.0.2.img.xz` (no need to unzip)
+3. Choose OS → **Use custom** → pick `MicroOS-1.0.3.img.xz` (no need to unzip)
 4. Choose Storage → your SD card (8 GB or bigger) → Next → **No** to OS customisation
 5. Put the card in the Pi, plug in the screen, then power. Wait 1–2 minutes for the setup wizard.
 
-Check the download (optional): compare with `MicroOS-1.0.2.img.xz.sha256`.
+Check the download (optional): compare with `MicroOS-1.0.3.img.xz.sha256`.
 
 Mouse and keyboard go in the Pi's **middle** micro-USB port (labelled USB), through an **OTG adapter**.
 
