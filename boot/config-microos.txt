@@ -31,3 +31,5 @@ disable_splash=1
 # ---- Performance / memory --------------------------------------------------
 # Keep most of the 512 MB for MicroOS
 gpu_mem=64
+# full CPU speed for the first 30 s of boot (official firmware option, no overclock)
+initial_turbo=30

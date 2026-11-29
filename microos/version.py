@@ -1,6 +1,12 @@
 """MicroOS version history (Part 23). Newest first."""
 
 HISTORY = [
+    ("1.0.3", "2026-11-29", "MOS 1.0.3 - smoother and lighter",
+     ["Frame pacing: animations no longer wait a full extra frame after drawing (up to ~2x smoother on the Pi)",
+      "Idle screens redraw every 10 s instead of every second (less CPU and heat, less throttling)",
+      "Python memory clean-up no longer pauses animations",
+      "CPU speeds up sooner when you touch or scroll; full speed for the first 30 s of boot",
+      "Swap: compressed RAM plus a 1 GB SD-card swap file; unused boot services switched off"]),
     ("1.0.2", "2026-11-29", "MOS 1.0.2 - ribbon camera support",
      ["Camera and QR Scanner work with Raspberry Pi ribbon (CSI) cameras through rpicam/libcamera",
       "Ribbon camera photos at full sensor resolution; video recording; mirror and rotation"]),

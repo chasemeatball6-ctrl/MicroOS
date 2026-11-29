@@ -51,8 +51,14 @@ rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
 systemctl enable microos.service microos-bootcfg.service microos-splash.service microos-shutdown-splash.service
 systemctl set-default multi-user.target
 systemctl disable ssh >/dev/null 2>&1 || true          # enable from Settings or with an "ssh" file on the boot partition
+# services MicroOS does not need (less boot time, RAM and SD-card writes):
+#  console-setup / keyboard-setup: text-console font+keymap (MicroOS draws its own UI; the
+#  recovery console keeps the kernel's default US layout), apparmor: no profiles are used,
+#  e2scrub / dpkg-db-backup: periodic disk checks and package database backups
 for s in rpi-eeprom-update.service apt-daily.timer apt-daily-upgrade.timer man-db.timer ModemManager.service \
-         triggerhappy.service triggerhappy.socket dphys-swapfile.service; do
+         triggerhappy.service triggerhappy.socket dphys-swapfile.service \
+         console-setup.service keyboard-setup.service apparmor.service e2scrub_reap.service e2scrub_all.timer \
+         dpkg-db-backup.timer; do
     systemctl disable "$s" >/dev/null 2>&1 || true
 done
 

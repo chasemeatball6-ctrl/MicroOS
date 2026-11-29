@@ -66,4 +66,12 @@ if [ -f "$WIFI" ]; then
     fi
     rm -f "$WIFI"
 fi
+
+# CPU frequency: react to touch/scrolling quickly, then drop back to save power and heat.
+# (ondemand is the Raspberry Pi kernel's default governor; nothing here overclocks.)
+OD=/sys/devices/system/cpu/cpufreq/ondemand
+if [ -d "$OD" ]; then
+    echo 40 > "$OD/up_threshold" 2>/dev/null          # default 50-95: speed up sooner
+    echo 10 > "$OD/sampling_down_factor" 2>/dev/null  # stay fast briefly during an animation
+fi
 exit 0

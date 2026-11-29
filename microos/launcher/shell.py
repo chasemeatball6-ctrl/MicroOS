@@ -83,6 +83,7 @@ class Shell:
         self.keep_awake = set()
         self.canvas = None
         self._ptr_under = None
+        self._last_draw = 0.0
         self._unpresented = False
         self.fast_frames = 0
         self.metrics = None
@@ -645,6 +646,12 @@ class Shell:
     # ------------------------------------------------------------------
     # state transitions
     def _after_boot(self):
+        # Python's garbage collector can pause for tens of ms on the Pi in the middle of an
+        # animation: move everything created during start-up out of its way, and collect less often
+        import gc
+        gc.collect()
+        gc.freeze()
+        gc.set_threshold(20000, 50, 100)
         if self.mode_arg == "recovery":
             self.mode = "main"
             self.launch("recovery", {"boot": True})
@@ -831,8 +838,11 @@ class Shell:
     def compute_timeout(self, now):
         ui = self.ui
         if ui.anim_req and self.power.screen_on:
-            return (1 / 20.0) if self.settings["power.saver"] else (1 / 30.0)
-        deadlines = [now + 1.0]
+            # frame pacing: wait only until the next frame slot (60 fps, 30 in power saver),
+            # not a whole frame interval after every frame (which halved the frame rate on the Pi)
+            period = (1 / 30.0) if self.settings["power.saver"] else (1 / 60.0)
+            return max(0.0, self._last_draw + period - now)
+        deadlines = [now + self.idle_interval()]
         if ui.tick_at:
             deadlines.append(ui.tick_at)
         # minute boundary for the clock
@@ -843,6 +853,11 @@ class Shell:
         if self.notifications.banner:
             deadlines.append(self.notifications.banner_until)
         return max(0.0, min(deadlines) - now)
+
+    def idle_interval(self):
+        """Redraw heartbeat when nothing asked for a frame: every second while background jobs
+        show progress, otherwise every 10 s (the clock has its own minute deadline)."""
+        return 1.0 if util.running_tasks() else 10.0
 
     def run(self, script=None):
         """Main loop. script: optional iterable of Ev for automated tests."""
@@ -871,7 +886,7 @@ class Shell:
                 continue
             now = time.monotonic()
             due = self.ui.anim_req or self.wake_flag or (self.ui.tick_at and now >= self.ui.tick_at - 0.01) \
-                or now - last_draw >= 1.0 or consumed
+                or now - last_draw >= self.idle_interval() or consumed
             if not evs and not due:
                 continue
             self.wake_flag = False
@@ -882,7 +897,7 @@ class Shell:
                     self._pointer_fast(e)
                     continue
                 self.frame(e, present=(i == len(evs) - 1))
-            last_draw = time.monotonic()
+            last_draw = self._last_draw = time.monotonic()
         self.shutdown_cleanup()
 
     def shutdown_cleanup(self):

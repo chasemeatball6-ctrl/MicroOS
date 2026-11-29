@@ -166,7 +166,28 @@ def test_fb_backend():
             os.unlink(path)
 
 
+def test_frame_pacing():
+    sh = boot((800, 480))
+    sh.ui.anim_req = True
+    now = time.monotonic()
+    sh._last_draw = now - 0.004            # drawing took 4 ms
+    t1 = sh.compute_timeout(now)
+    check("animating: waits only for the rest of the 1/60 s slot (%.1f ms)" % (t1 * 1000), 0.010 < t1 <= 1 / 60.0)
+    sh._last_draw = now - 0.040            # drawing took 40 ms (slow Pi frame)
+    check("animating: no extra wait after a slow frame", sh.compute_timeout(now) == 0.0)
+    sh.ui.anim_req = False
+    from microos.core import util
+    check("idle: heartbeat every 10 s when no background job", sh.idle_interval() == 10.0)
+    t = util.Task(time.sleep, 0.5)
+    time.sleep(0.05)
+    check("idle: heartbeat every 1 s while a job shows progress", sh.idle_interval() == 1.0)
+    while not t.done:
+        time.sleep(0.02)
+    check("idle: back to 10 s after the job", sh.idle_interval() == 10.0)
+
+
 if __name__ == "__main__":
+    test_frame_pacing()
     test_pointer_fast_path()
     test_soft_dim()
     test_fb_backend()

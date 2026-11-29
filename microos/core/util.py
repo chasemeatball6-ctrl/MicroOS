@@ -35,6 +35,15 @@ def bg(fn, *args, **kw):
     return t
 
 
+_running = 0
+_running_lock = threading.Lock()
+
+
+def running_tasks():
+    """Number of background Tasks still working (their UIs show progress)."""
+    return _running
+
+
 class Task:
     """Background job whose result is polled by the UI (no callbacks across threads)."""
 
@@ -47,11 +56,17 @@ class Task:
         kw_fn = kw
 
         def runner():
+            global _running
+            with _running_lock:
+                _running += 1
             try:
                 self.result = fn(*args, **kw_fn)
             except Exception as e:  # reported to the UI
                 L.exception("task failed")
                 self.error = str(e) or e.__class__.__name__
+            finally:
+                with _running_lock:
+                    _running -= 1
             self.done = True
             wake()
 
