@@ -126,7 +126,9 @@ def cameras():
             continue
         if "usb" not in devpath and "bcm2835" in name.lower():
             continue  # ISP / codec nodes of the Pi itself
-        if any(k in name.lower() for k in ("codec", "isp", "unicam-embedded", "rpivid", "hevc")):
+        # raw CSI receiver nodes (ribbon cameras) only give Bayer data: those cameras are used
+        # through libcamera/rpicam instead (see microos.camera.capture, ids "csi:N")
+        if any(k in name.lower() for k in ("codec", "isp", "unicam", "rpivid", "hevc", "rp1-cfe", "pispbe")):
             continue
         res.append((dev, name))
     return res

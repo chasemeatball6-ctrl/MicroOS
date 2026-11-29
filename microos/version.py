@@ -1,6 +1,9 @@
 """MicroOS version history (Part 23). Newest first."""
 
 HISTORY = [
+    ("1.0.2", "2026-11-29", "MOS 1.0.2 - ribbon camera support",
+     ["Camera and QR Scanner work with Raspberry Pi ribbon (CSI) cameras through rpicam/libcamera",
+      "Ribbon camera photos at full sensor resolution; video recording; mirror and rotation"]),
     ("1.0.1", "2026-11-29", "MOS 1.0.1 - faster on big screens",
      ["Frames are written straight into screen memory (one copy instead of four)",
       "Mouse moves over still content repaint only the pointer (smooth at 1920x1080)",

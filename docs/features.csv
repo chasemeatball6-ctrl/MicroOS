@@ -569,7 +569,7 @@ MOS-0567,MOS Camera,Keyboard shutter,Space bar,Complete,1.0,Keyboard
 MOS-0568,MOS Camera,Exposure settle,Still capture waits for auto-exposure,Complete,1.0,USB camera
 MOS-0569,MOS Camera,Audio in videos,Recording sound with video,Planned,1.1+,USB microphone
 MOS-0570,MOS Camera,Zoom,Digital zoom,Planned,1.1+,USB camera
-MOS-0571,MOS Camera,CSI camera modules,libcamera cameras,Planned,1.1+,CSI camera
+MOS-0571,MOS Camera,CSI camera modules,"Ribbon cameras via rpicam/libcamera: preview, full-resolution photos, video",Complete,1.0,CSI camera
 MOS-0572,MOS Camera,Burst mode,Multiple photos in a row,Planned,1.1+,USB camera
 MOS-0573,MOS Gallery,Photo grid,"Thumbnails of Pictures, Downloads, Videos",Complete,1.0,-
 MOS-0574,MOS Gallery,Albums,"Filter by folder (Camera, Screenshots, ...)",Complete,1.0,-

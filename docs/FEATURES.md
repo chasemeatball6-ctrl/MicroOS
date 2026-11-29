@@ -6,9 +6,9 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 
 | Status | Count |
 |---|---|
-| Complete | 1033 |
+| Complete | 1034 |
 | Partially complete | 14 |
-| Planned | 66 |
+| Planned | 65 |
 | Unsupported | 26 |
 | **Total** | **1139** |
 
@@ -765,7 +765,7 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 | MOS-0568 | Exposure settle | Still capture waits for auto-exposure | Complete | 1.0 | USB camera |
 | MOS-0569 | Audio in videos | Recording sound with video | Planned | 1.1+ | USB microphone |
 | MOS-0570 | Zoom | Digital zoom | Planned | 1.1+ | USB camera |
-| MOS-0571 | CSI camera modules | libcamera cameras | Planned | 1.1+ | CSI camera |
+| MOS-0571 | CSI camera modules | Ribbon cameras via rpicam/libcamera: preview, full-resolution photos, video | Complete | 1.0 | CSI camera |
 | MOS-0572 | Burst mode | Multiple photos in a row | Planned | 1.1+ | USB camera |
 
 ## MOS Gallery

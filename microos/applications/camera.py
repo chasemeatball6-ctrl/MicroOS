@@ -87,7 +87,7 @@ class App(BaseApp):
 
     def _start(self, rect, record_path=None):
         if not self._select_device():
-            self.msg = "No camera connected"
+            self.msg = "No camera found - plug in a USB webcam, or connect a ribbon camera with the Pi turned off"
             return
         cw, ch = self.cap_size()
         rot = self.settings["camera.preview_rotation"]

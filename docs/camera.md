@@ -1,4 +1,37 @@
-# USB camera
+# Cameras: USB webcams and ribbon (CSI) cameras
+
+MicroOS works with two kinds of camera, in the same Camera and QR Scanner apps:
+
+* **Raspberry Pi ribbon cameras** on the Pi's camera connector (see below), and
+* **USB webcams**.
+
+## Ribbon (CSI) camera
+
+Supported: the official Raspberry Pi camera modules (Camera Module 1/2/3, NoIR and Wide versions,
+HQ Camera, Global Shutter) and other cameras that work with Raspberry Pi OS's `rpicam` / libcamera.
+
+1. **Turn the Pi off** and unplug it. Never connect a camera while it is powered.
+2. Use a **Pi Zero camera cable**: the Zero 2 W has the *small 22-pin* connector, so the standard
+   cable that comes with most camera modules does not fit. Zero cables are 22-pin on one end
+   and 15-pin on the other.
+3. Gently pull the connector's dark latch out ~1 mm, slide the cable in with the **contacts facing the
+   board**, push the latch back. Do the same at the camera end.
+4. Power on. The camera is found automatically (`camera_auto_detect=1` in `config.txt`).
+5. Open **Camera**. The ribbon camera is listed first (for example *Camera Module 3 - ribbon (imx708)*).
+   With a USB webcam connected too, switch with the ⟲ button or in ⚙ → Camera.
+
+How it works: `rpicam-vid` streams raw YUV frames (no encoding) into the same ffmpeg pipeline used
+for webcams; photos are taken by `rpicam-still` at the **full sensor resolution** (e.g. 12 MP on
+Camera Module 3); videos are MJPEG in `.mkv`. Mirror and 180° rotation are done by the camera,
+90°/270° photos are rotated afterwards.
+
+If the app says *No ribbon camera found*: check the cable direction and that it is fully in both
+latches, and that it is a Zero cable.
+
+Status: tested with stand-in `rpicam` tools (detection, live preview, photos, recording,
+stopping); **not yet tested with a real ribbon camera on a Pi.**
+
+## USB webcam
 
 MicroOS supports **USB Video Class (UVC) webcams** — almost every USB webcam — through the Linux
 V4L2 interface. Capture and decoding are done by `ffmpeg` in a separate process, which scales frames

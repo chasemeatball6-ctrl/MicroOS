@@ -1,4 +1,9 @@
-"""USB webcam capture through V4L2 using ffmpeg (Part 11).
+"""Camera capture (Part 11): USB webcams through V4L2, and Raspberry Pi ribbon
+(CSI) cameras through libcamera's rpicam-vid / rpicam-still.
+
+Ribbon cameras get ids "csi:0", "csi:1"...  rpicam-vid streams raw YUV420 frames
+(no encoding) into the same ffmpeg pipeline that scales them to RGB for the
+preview, so the Camera and QR Scanner apps work the same with either kind.
 
 ffmpeg talks V4L2 directly, decodes MJPEG/YUYV in efficient C code and
 hands scaled RGB frames to MicroOS through a pipe, so Python never touches
@@ -22,16 +27,60 @@ L = log.get("camera")
 TEST = os.environ.get("MOS_CAMERA_TEST") == "1"
 
 
+CSI_SIZES = [(640, 480), (1280, 720), (1920, 1080)]    # widths are multiples of 64: no row padding
+
+
+def rpicam(tool):
+    """rpicam-* (Raspberry Pi OS 12+) or the older libcamera-* name, if installed."""
+    import shutil
+    return shutil.which("rpicam-" + tool) or shutil.which("libcamera-" + tool)
+
+
+_csi_cache = {"t": 0, "list": []}
+
+
+def csi_cameras():
+    """[(id, name, (sensor_w, sensor_h))] of ribbon cameras found by libcamera (cached 10 s)."""
+    if time.monotonic() - _csi_cache["t"] < 10:
+        return _csi_cache["list"]
+    res = []
+    tool = rpicam("hello")
+    if tool:
+        rc, out, err = util.run([tool, "--list-cameras"], timeout=15)
+        res = parse_csi_list(out + "\n" + err)
+    _csi_cache.update(t=time.monotonic(), list=res)
+    return res
+
+
+def parse_csi_list(text):
+    res = []
+    for m in re.finditer(r"^\s*(\d+)\s*:\s*(\S+)\s*\[(\d+)x(\d+)", text, re.M):
+        sensor = m.group(2)
+        nice = {"ov5647": "Camera Module 1", "imx219": "Camera Module 2", "imx708": "Camera Module 3",
+                "imx477": "HQ Camera", "imx296": "Global Shutter Camera", "imx500": "AI Camera"}.get(sensor.split("_")[0], "")
+        name = "Ribbon camera %s (%s)" % (m.group(1), sensor) if not nice else "%s - ribbon (%s)" % (nice, sensor)
+        res.append(("csi:" + m.group(1), name, (int(m.group(3)), int(m.group(4)))))
+    return res
+
+
+def is_csi(dev):
+    return bool(dev) and str(dev).startswith("csi:")
+
+
 def list_cameras():
     if TEST:
         return [("test", "Test pattern camera")]
-    return info.cameras()
+    return [(d, n) for d, n, _ in csi_cameras()] + info.cameras()
 
 
 def formats(dev):
     """{'MJPG': [(w,h),...], 'YUYV': [...]} via v4l2-ctl."""
     if TEST or dev == "test":
         return {"MJPG": [(320, 240), (640, 480), (1280, 720)]}
+    if is_csi(dev):
+        sensor = next((sz for d, _, sz in csi_cameras() if d == dev), (1920, 1080))
+        sizes = [sz for sz in CSI_SIZES if sz[0] <= sensor[0] and sz[1] <= sensor[1]] or [CSI_SIZES[0]]
+        return {"CSI": sizes, "CSI_STILL": [sensor]}
     rc, out, _ = util.run(["v4l2-ctl", "-d", dev, "--list-formats-ext"], timeout=5)
     res = {}
     cur = None
@@ -60,7 +109,7 @@ def input_args(dev, size, fmts, fps=15):
 
 
 def best_size(fmts, wanted):
-    sizes = fmts.get("MJPG") or fmts.get("YUYV") or next(iter(fmts.values()), [])
+    sizes = fmts.get("CSI") or fmts.get("MJPG") or fmts.get("YUYV") or next(iter(fmts.values()), [])
     if not sizes:
         return tuple(wanted)
     if tuple(wanted) in sizes:
@@ -83,20 +132,46 @@ class Stream:
         self.error = None
         self.running = True
         self.record_path = record_path
-        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"] + input_args(dev, cap_size, fmts, fps)
+        self.src = None
+        if is_csi(dev):
+            # rpicam-vid -> raw YUV420 (or MJPEG when recording) on stdout -> ffmpeg
+            w, h = cap_size
+            src = [rpicam("vid") or "rpicam-vid", "-n", "-t", "0", "--camera", dev.split(":")[1],
+                   "--width", str(w), "--height", str(h), "--framerate", str(fps), "-o", "-"]
+            if record_path:
+                src += ["--codec", "mjpeg", "--quality", "85"]
+                inp = ["-f", "mjpeg", "-i", "pipe:0"]
+            else:
+                src += ["--codec", "yuv420"]
+                inp = ["-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", "%dx%d" % (w, h), "-framerate", str(fps),
+                       "-i", "pipe:0"]
+            try:
+                self.src = subprocess.Popen(src, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL)
+            except (FileNotFoundError, TypeError):
+                self.proc = None
+                self.error = "The Raspberry Pi camera software (rpicam-apps) is not installed"
+                self.running = False
+                return
+            cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"] + inp
+        else:
+            cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin"] + input_args(dev, cap_size, fmts, fps)
         if record_path:
-            mj = "MJPG" in fmts and not TEST
+            mj = ("MJPG" in fmts or is_csi(dev)) and not TEST
             if mj and record_path.endswith(".mkv"):
                 cmd += ["-map", "0:v", "-c:v", "copy", record_path]          # no re-encode: cheap on the Zero 2 W
             else:
                 cmd += ["-map", "0:v", "-c:v", "mjpeg", "-q:v", "6", record_path]
         cmd += ["-map", "0:v", "-vf", "scale=%d:%d" % (self.out_w, self.out_h), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-        if record_path:
+        if record_path and not self.src:
             cmd[cmd.index("-nostdin")] = "-y"   # recording needs stdin to stop gracefully with 'q'
+        elif record_path:
+            cmd.insert(cmd.index("-nostdin") + 1, "-y")
         L.info("camera: %s", " ".join(cmd))
         try:
-            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                         stdin=subprocess.PIPE if record_path else subprocess.DEVNULL, bufsize=0)
+            stdin = self.src.stdout if self.src else (subprocess.PIPE if record_path else subprocess.DEVNULL)
+            self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=stdin, bufsize=0)
+            if self.src:
+                self.src.stdout.close()     # ffmpeg owns the pipe now
         except FileNotFoundError:
             self.proc = None
             self.error = "ffmpeg is not installed"
@@ -128,7 +203,11 @@ class Stream:
             except (OSError, ValueError):
                 pass
             msg = err.decode("utf8", "replace").strip().splitlines()
-            self.error = (msg[-1] if msg else "camera stopped") if rc not in (0, None) or not self.frame else "camera stopped"
+            if self.src:
+                src_err = self._src_error()
+                if src_err:
+                    msg = [src_err]
+            self.error = (msg[-1] if msg else "camera stopped") if rc not in (0, None) or not self.frame or self.src else "camera stopped"
             if "busy" in self.error.lower():
                 self.error = "The camera is in use by another program"
             elif "No such file" in self.error:
@@ -137,13 +216,41 @@ class Stream:
         self.running = False
         util.wake()
 
+    def _src_error(self):
+        """A readable reason from rpicam-vid's output, if it failed."""
+        try:
+            if self.src.poll() is None:
+                return None
+            text = (self.src.stderr.read() or b"").decode("utf8", "replace")
+        except (OSError, ValueError):
+            return None
+        low = text.lower()
+        if "no cameras available" in low:
+            return "No ribbon camera found - check the cable and that the camera is enabled"
+        if "busy" in low or "in use" in low:
+            return "The camera is in use by another program"
+        lines = [ln.strip() for ln in text.splitlines() if "ERROR" in ln or "error" in ln]
+        return lines[-1][:160] if lines else None
+
     def stop(self):
         self.running = False
+        if self.src and self.src.poll() is None:
+            # stop the camera first: ffmpeg then sees the end of the stream and closes files cleanly
+            self.src.send_signal(signal.SIGINT)
+            try:
+                self.src.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.src.kill()
+            if self.proc:
+                try:
+                    self.proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
         p = self.proc
         if not p:
             return
         try:
-            if self.record_path and p.poll() is None:
+            if self.record_path and not self.src and p.poll() is None and p.stdin:
                 p.stdin.write(b"q")
                 p.stdin.flush()
                 p.wait(timeout=5)
@@ -164,6 +271,8 @@ class Stream:
 
 def capture_photo(dev, size, fmts, path, rotation=0, mirror=False):
     """Grab one full-resolution JPEG. Returns (ok, message)."""
+    if is_csi(dev):
+        return _csi_photo(dev, fmts, path, rotation, mirror)
     vf = []
     if mirror:
         vf.append("hflip")
@@ -176,3 +285,32 @@ def capture_photo(dev, size, fmts, path, rotation=0, mirror=False):
     if rc == 0 and os.path.exists(path):
         return True, path
     return False, (err.strip().splitlines() or ["capture failed"])[-1]
+
+
+def _csi_photo(dev, fmts, path, rotation, mirror):
+    """Full sensor resolution still from a ribbon camera with rpicam-still."""
+    tool = rpicam("still")
+    if not tool:
+        return False, "The Raspberry Pi camera software (rpicam-apps) is not installed"
+    w, h = (fmts.get("CSI_STILL") or [(0, 0)])[0]
+    cmd = [tool, "-n", "-t", "1000", "--camera", dev.split(":")[1], "-q", "92", "-o", path]
+    if w and h:
+        cmd += ["--width", str(w), "--height", str(h)]
+    if mirror:
+        cmd.append("--hflip")
+    if rotation == 180:
+        cmd += ["--rotation", "180"]
+    rc, out, err = util.run(cmd, timeout=30)
+    if rc != 0 or not os.path.exists(path):
+        low = (err or "").lower()
+        if "no cameras available" in low:
+            return False, "No ribbon camera found - check the cable"
+        return False, ((err or "").strip().splitlines() or ["capture failed"])[-1][:160]
+    if rotation in (90, 270):
+        # libcamera only flips; quarter turns are done afterwards
+        tmp = path + ".rot.jpg"
+        rc, _, err = util.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-vf",
+                               "transpose=1" if rotation == 90 else "transpose=2", "-q:v", "3", tmp], timeout=30)
+        if rc == 0 and os.path.exists(tmp):
+            os.replace(tmp, path)
+    return True, path

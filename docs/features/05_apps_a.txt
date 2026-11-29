@@ -26,7 +26,7 @@ Keyboard shutter | Space bar | C | Keyboard
 Exposure settle | Still capture waits for auto-exposure | C | USB camera
 Audio in videos | Recording sound with video | L | USB microphone
 Zoom | Digital zoom | L | USB camera
-CSI camera modules | libcamera cameras | L | CSI camera
+CSI camera modules | Ribbon cameras via rpicam/libcamera: preview, full-resolution photos, video | C | CSI camera
 Burst mode | Multiple photos in a row | L | USB camera
 ## MOS Gallery
 Photo grid | Thumbnails of Pictures, Downloads, Videos | C | -
