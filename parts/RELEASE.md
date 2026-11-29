@@ -1,8 +1,15 @@
-## MicroOS 1.0.4 for Raspberry Pi Zero 2 W
+## MicroOS 1.0.5 for Raspberry Pi Zero 2 W
 
-**Download `MicroOS-1.0.4.img.xz` below** (one file, no joining needed).
+**Download `MicroOS-1.0.5.img.xz` below** (one file, no joining needed).
 
-### What's new in 1.0.4
+### What's new in 1.0.5 (bug audit + optimisation)
+- **Wi-Fi password with the on-screen keyboard fixed** (Wi-Fi app and setup wizard, touch or mouse only).
+- Camera, Calendar and Music buttons that could not be tapped fixed; a Settings crash fixed; empty-input buttons now respond.
+- Faster boot and start-up, less RAM and fewer SD-card writes. Undo with `sudo /usr/lib/microos/bin/mos-optimize rollback`.
+- **System report:** about 90 s after each boot MicroOS writes `microos-report.txt` to the SD card's bootfs drive (boot time, memory, CPU, temperature, detected mouse/keyboard). Send it to get help.
+- Raspberry Pi Imager's OS customisation is not used: choose **No** (MicroOS has its own setup wizard).
+
+### Also in 1.0.4
 - **Web:** a full web browser (Chromium) with tabs, address bar and Back button. Open **Web** on the dock, type an address or search, press Go.
 - **Focus mode:** while the browser is open, MicroOS closes everything else so the web gets the whole Pi. Close the browser window (X, top right) and MicroOS comes back where you were.
 - Typing inside the browser needs a USB keyboard; type addresses on the MicroOS Web screen with the on-screen keyboard.
@@ -26,11 +33,11 @@
 ### Put it on an SD card
 1. Install **Raspberry Pi Imager** from raspberrypi.com/software
 2. Choose Device → **Raspberry Pi Zero 2 W**
-3. Choose OS → **Use custom** → pick `MicroOS-1.0.4.img.xz` (no need to unzip)
+3. Choose OS → **Use custom** → pick `MicroOS-1.0.5.img.xz` (no need to unzip)
 4. Choose Storage → your SD card (8 GB or bigger) → Next → **No** to OS customisation
 5. Put the card in the Pi, plug in the screen, then power. Wait 1–2 minutes for the setup wizard.
 
-Check the download (optional): compare with `MicroOS-1.0.4.img.xz.sha256`.
+Check the download (optional): compare with `MicroOS-1.0.5.img.xz.sha256`.
 
 Mouse and keyboard go in the Pi's **middle** micro-USB port (labelled USB), through an **OTG adapter**.
 
