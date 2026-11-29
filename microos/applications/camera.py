@@ -189,10 +189,11 @@ class App(BaseApp):
             pygame.draw.circle(ui.surf, (240, 60, 60), (prev.x + ui.dp(20), prev.y + ui.dp(20)), ui.dp(6))
             ui.label(util.human_time(el), prev.x + ui.dp(32), prev.y + ui.dp(20), 13, (255, 255, 255), True, anchor="ml")
             ui.request_tick(ui.now + 0.5)
+        # gestures on preview: swipe left/right switches photo/video, tap = nothing.
+        # Registered BEFORE the buttons drawn over the preview, so those buttons get their taps.
+        ui.region("cam:prev", prev, drag=True)
         self._top_bar(ui, prev)
         self._controls(ui, ctrl, landscape, rect)
-        # gestures on preview: swipe left/right switches photo/video, tap = nothing
-        ui.region("cam:prev", prev, drag=True)
         if ui.released and ui.active == "cam:prev" and ui.moved and ui.drag_axis == "x" and not self.recording:
             self.mode = "video" if (ui.px - ui.press_x) < 0 else "photo"
 

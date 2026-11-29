@@ -90,6 +90,7 @@ class App(BaseApp):
     def go(self, text):
         url = to_url(text, self.engine)
         if not url:
+            self.shell.ui.focus = "web:addr"     # empty: open the keyboard on the address box
             return
         if not full_browser_available(self.shell):
             self.shell.launch("browser", {"url": url})

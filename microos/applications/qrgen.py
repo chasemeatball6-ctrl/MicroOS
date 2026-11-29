@@ -85,6 +85,8 @@ class App(BaseApp):
             ui.surf.blit(self.img, r)
         else:
             ui.empty(out, "qr", "Enter text to create a QR code")
+        if act == "save" and not (payload and self.img):
+            self.toast("Enter the text or details for the QR code first")
         if act == "save" and payload and self.img:
             path = os.path.join(paths.USER_DIRS["Pictures"], time.strftime("QR_%Y%m%d_%H%M%S.png"))
             pygame.image.save(self.img, path)

@@ -517,16 +517,21 @@ class App(BaseApp):
         pad = ui.dp(20)
         if self.error:
             ui.paragraph(self.error, pygame.Rect(r.x + pad, r.y + ui.dp(8), r.w - 2 * pad, ui.dp(60)), 11, t["danger"])
+        # Layout adapts to the panel: the cover shrinks (or is left out on short screens), narrow
+        # panels show only prev/play/next, and buttons never get larger than their slot.
         controls_h = ui.dp(230)
-        size = int(max(ui.dp(80), min(r.w - 2 * pad, r.h - controls_h - ui.dp(30))))
-        cr = pygame.Rect(0, 0, size, size)
-        cr.midtop = (r.centerx, r.y + ui.dp(24))
-        if cur:
-            ui.surf.blit(self._cover(ui, cur["album"], size), cr)
+        size = int(min(r.w - 2 * pad, r.h - controls_h - ui.dp(30)))
+        if size >= ui.dp(56):
+            cr = pygame.Rect(0, 0, size, size)
+            cr.midtop = (r.centerx, r.y + ui.dp(24))
+            if cur:
+                ui.surf.blit(self._cover(ui, cur["album"], size), cr)
+            else:
+                pygame.draw.rect(ui.surf, t["surface2"], cr, border_radius=size // 8)
+                ui.icon("music", cr.center, size / ui.m.scale * 0.35, t["text3"], 1.6)
+            y = cr.bottom + ui.dp(16)
         else:
-            pygame.draw.rect(ui.surf, t["surface2"], cr, border_radius=size // 8)
-            ui.icon("music", cr.center, size / ui.m.scale * 0.35, t["text3"], 1.6)
-        y = cr.bottom + ui.dp(16)
+            y = r.y + ui.dp(10)
         ui.label(cur["title"] if cur else "Not playing", r.centerx, y, 18, t["text"], True, anchor="mt", maxw=r.w - 2 * pad)
         ui.label("%s · %s" % (cur["artist"], cur["album"]) if cur else "Pick a song to start", r.centerx, y + ui.dp(28), 12,
                  t["text2"], anchor="mt", maxw=r.w - 2 * pad)
@@ -541,26 +546,30 @@ class App(BaseApp):
         ui.label(fmt_time(v * dur if ui.active == "music:seek" and ui.down else pos), r.x + pad, y + ui.dp(30), 11, t["text3"])
         ui.label(fmt_time(dur), r.right - pad, y + ui.dp(30), 11, t["text3"], anchor="tr")
         y += ui.dp(66)
-        g = min(ui.dp(62), (r.w - 2 * pad) // 5)
+        avail = r.w - 2 * pad
+        five = avail >= 5 * ui.dp(46)                   # room for shuffle and repeat too?
+        g = min(ui.dp(62), avail // (5 if five else 3))
+        slot = g / float(ui.m.scale)                    # slot width in dp: buttons never exceed it
         cx = r.centerx
-        if ui.icon_button("music:shuf", (cx - 2 * g, y), "shuffle", 38, t["accent"] if self.shuffle else t["text2"]):
-            self.toggle_shuffle()
-        if ui.icon_button("music:prev", (cx - g, y), "prev", 44):
-            self.prev()
         playing = self.playing and not self.paused
-        if ui.icon_button("music:play", (cx, y), "pause" if playing else "play", 58, (255, 255, 255), t["accent"]):
+        if five and ui.icon_button("music:shuf", (cx - 2 * g, y), "shuffle", min(38, slot), t["accent"] if self.shuffle else t["text2"]):
+            self.toggle_shuffle()
+        if ui.icon_button("music:prev", (cx - g, y), "prev", min(44, slot)):
+            self.prev()
+        if ui.icon_button("music:play", (cx, y), "pause" if playing else "play", min(58, slot), (255, 255, 255), t["accent"]):
             self.toggle()
-        if ui.icon_button("music:next", (cx + g, y), "next", 44):
+        if ui.icon_button("music:next", (cx + g, y), "next", min(44, slot)):
             self.next()
-        if ui.icon_button("music:rep", (cx + 2 * g, y), "repeat", 38, t["accent"] if self.repeat != "off" else t["text2"]):
+        if five and ui.icon_button("music:rep", (cx + 2 * g, y), "repeat", min(38, slot), t["accent"] if self.repeat != "off" else t["text2"]):
             self.cycle_repeat()
-        if self.repeat == "one":
+        if five and self.repeat == "one":
             ui.label("1", cx + 2 * g + ui.dp(10), y + ui.dp(8), 9, t["accent"], True)
         y += ui.dp(42)
-        vv = ui.slider("music:vol", pygame.Rect(r.x + pad - ui.dp(10), y, r.w - 2 * pad + ui.dp(20), ui.dp(30)), self.volume,
-                       icon="volume")
-        if ui.active == "music:vol" and (ui.down or ui.released):
-            self.set_volume(vv)
+        if y + ui.dp(30) <= r.bottom:                    # volume slider only if it fits (wheel / keys always work)
+            vv = ui.slider("music:vol", pygame.Rect(r.x + pad - ui.dp(10), y, r.w - 2 * pad + ui.dp(20), ui.dp(30)),
+                           self.volume, icon="volume")
+            if ui.active == "music:vol" and (ui.down or ui.released):
+                self.set_volume(vv)
         # mouse wheel anywhere over the player changes the volume
         if ui.wheel_y and r.collidepoint(ui.px, ui.py):
             self.set_volume(self.volume + 0.05 * (1 if ui.wheel_y > 0 else -1))

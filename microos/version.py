@@ -1,6 +1,12 @@
 """MicroOS version history (Part 23). Newest first."""
 
 HISTORY = [
+    ("1.0.5", "2026-11-29", "MOS 1.0.5 - bug audit and system optimisation",
+     ["On-screen keyboard works in the Wi-Fi password dialog and the setup wizard (touch or mouse only)",
+      "Camera, Calendar and Music buttons that could not be tapped fixed; Settings crash fixed",
+      "Background results show at once; focused text fields scroll above the keyboard",
+      "Faster boot and start-up, less RAM and SD-card wear (mos-optimize, with rollback)",
+      "System report on the SD card (microos-report.txt) for diagnosing real hardware"]),
     ("1.0.4", "2026-11-29", "MOS 1.0.4 - the full web",
      ["Web app: full Chromium browser with tabs and address bar",
       "Focus mode: MicroOS closes everything while the browser is open and comes back where you were"]),

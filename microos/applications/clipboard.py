@@ -25,9 +25,13 @@ class App(BaseApp):
         fr = pygame.Rect(content.x + ui.dp(8), content.y, content.w - ui.dp(100), ui.dp(40))
         self.new, sub = ui.text_field("clip:new", fr, self.new, "Type or paste text to save")
         if ui.button("clip:add", (fr.right + ui.dp(6), fr.y, ui.dp(78), fr.h), "Copy") or sub:
-            clipboard.copy(self.new)
-            self.new = ""
-            ui.focus = None
+            if not self.new.strip():
+                ui.focus = "clip:new"            # empty: open the keyboard instead of doing nothing
+                self.toast("Type the text to save first")
+            else:
+                clipboard.copy(self.new)
+                self.new = ""
+                ui.focus = None
         body = pygame.Rect(content.x, fr.bottom + ui.dp(6), content.w, content.bottom - fr.bottom - ui.dp(6))
         items = clipboard.history()
         if not items:

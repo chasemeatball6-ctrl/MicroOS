@@ -11,7 +11,28 @@ import os
 import sys
 
 
+def fast_pygame_import():
+    """pygame imports numpy (for its optional surfarray module) and pkg_resources (to find its data
+    files) at start-up if they are installed - about 0.17 s here and >1 s on a Pi Zero 2 W, plus RAM.
+    MicroOS uses neither: hide them while pygame loads (pygame then skips surfarray and finds its
+    files by path), and un-hide them afterwards so a store app can still import numpy itself."""
+    if "pygame" in sys.modules:
+        return
+    hidden = [m for m in ("numpy", "pkg_resources") if m not in sys.modules]
+    for m in hidden:
+        sys.modules[m] = None
+    try:
+        import pygame  # noqa: F401
+    except ImportError:
+        pass
+    finally:
+        for m in hidden:
+            if sys.modules.get(m, 0) is None:
+                del sys.modules[m]
+
+
 def main(argv=None):
+    fast_pygame_import()
     p = argparse.ArgumentParser(prog="microos")
     p.add_argument("--backend", default=os.environ.get("MOS_BACKEND", "auto"),
                    choices=["auto", "fb", "kmsdrm", "window", "headless"])

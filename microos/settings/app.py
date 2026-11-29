@@ -502,8 +502,9 @@ class App(BaseApp):
             rc, out, err = priv.call("ssh", "on" if s["net.ssh"] else "off")
             if rc != 0:
                 self.toast("Could not change SSH: " + (err or out).strip()[:80])
-        f.text("Headless Wi-Fi setup: before first boot, create microos-wifi.txt on the boot partition with "
-               "SSID=, PASSWORD= and COUNTRY= lines, or use Raspberry Pi Imager's Wi-Fi settings.")
+        f.text("Headless Wi-Fi setup: before the first boot, create microos-wifi.txt on the SD card's bootfs "
+               "drive with SSID=, PASSWORD= and COUNTRY= lines (see microos-wifi.txt.example there). Raspberry Pi "
+               "Imager's own Wi-Fi settings are not used by MicroOS.")
         if f.row("Refresh", None, "refresh"):
             self.tasks.pop("wifistatus", None)
 

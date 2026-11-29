@@ -38,10 +38,13 @@ class App(BaseApp):
             gh = int(min(content.h * 0.55, content.w * 0.95))
             grid = pygame.Rect(content.x + ui.dp(6), content.y, content.w - ui.dp(12), gh)
             agenda = pygame.Rect(content.x + ui.dp(6), content.y + gh + ui.dp(4), content.w - ui.dp(12), content.h - gh - ui.dp(4))
+        # swipe area UNDER the day cells (registered first) so tapping a day selects it; a
+        # horizontal swipe that starts anywhere on the grid (also on a day) changes the month
+        ui.region("cal:swipe", grid, drag=True)
         self._grid(ui, grid)
         self._agenda(ui, agenda)
-        ui.region("cal:swipe", grid, drag=True)
-        if ui.released and ui.active == "cal:swipe" and ui.moved and ui.drag_axis == "x":
+        if ui.released and ui.moved and ui.drag_axis == "x" and grid.collidepoint(ui.press_x, ui.press_y) \
+                and abs(ui.px - ui.press_x) > ui.dp(40):
             self._shift(-1 if ui.px > ui.press_x else 1)
 
     def _shift(self, d):

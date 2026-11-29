@@ -1,0 +1,104 @@
+#!/bin/bash
+# MicroOS system optimisation for the Raspberry Pi Zero 2 W - apply, roll back, show status.
+#
+#   sudo mos-optimize apply      apply all changes (first run backs up the original state)
+#   sudo mos-optimize rollback   restore exactly what was there before the first apply
+#   sudo mos-optimize status     show what is applied
+#   mos-optimize apply --offline used by the image build (inside a chroot: no daemon reloads)
+#
+# Every change and why (each one is reversible by "rollback"):
+#   services off   NetworkManager-wait-online (made boot wait for the network; nothing needs it),
+#                  cron (MicroOS has no cron jobs; log rotation uses a systemd timer),
+#                  console-setup / keyboard-setup (text-console font + keymap), apparmor (no
+#                  profiles), e2scrub (periodic ext4 checks), dpkg-db-backup, apt-daily (automatic
+#                  package downloads), man-db, ModemManager, triggerhappy, rpi-eeprom-update (Pi 4/5)
+#   user services  mpris-proxy (Bluetooth media-control bridge for desktop players; MicroOS
+#                  handles media keys itself)
+#   journal        kept in RAM (16 MB) instead of on the SD card: far fewer card writes;
+#                  crashes of the interface are still saved by mos-session
+#   /tmp           in RAM (tmpfs, max 64 MB): temporary files no longer wear the SD card
+#   writeback      dirty pages flushed every 15 s instead of 5 s (fewer, larger card writes;
+#                  files are still written within 30 s, as before)
+#   cloud-init     off (/etc/cloud/cloud-init.disabled): it only applies Raspberry Pi Imager's
+#                  "OS customisation", which MicroOS replaces with its own setup wizard; it cost
+#                  tens of seconds at every boot
+#   binfmt         systemd-binfmt masked: it only registered Python .pyc files as executables
+set -u
+B=/var/lib/microos/optimize-backup
+OFFLINE=0; [ "${2:-}" = "--offline" ] && OFFLINE=1
+SERVICES="NetworkManager-wait-online.service cron.service console-setup.service keyboard-setup.service
+          apparmor.service e2scrub_reap.service e2scrub_all.timer dpkg-db-backup.timer apt-daily.timer
+          apt-daily-upgrade.timer man-db.timer ModemManager.service triggerhappy.service triggerhappy.socket
+          rpi-eeprom-update.service"
+USER_SERVICES="mpris-proxy.service"
+JOURNAL=/etc/systemd/journald.conf.d/90-microos-optimize.conf
+TMPCONF=/etc/systemd/system/tmp.mount.d/90-microos-optimize.conf
+SYSCTL=/etc/sysctl.d/90-microos-optimize.conf
+CLOUD=/etc/cloud/cloud-init.disabled
+FILES="$JOURNAL $TMPCONF $SYSCTL $CLOUD"
+MASK="systemd-binfmt.service"
+
+exists() { case "$(state "$1")" in missing|not-found|"") return 1 ;; esac; return 0; }
+state() { systemctl is-enabled "$1" 2>/dev/null || echo missing; }
+
+apply() {
+    [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
+    if [ ! -f "$B/units" ]; then        # first apply: remember the original state
+        mkdir -p "$B"
+        for u in $SERVICES; do echo "$u $(state "$u")" >> "$B/units"; done
+        for u in $USER_SERVICES; do echo "$u $(systemctl --global is-enabled "$u" 2>/dev/null || echo missing)" >> "$B/user-units"; done
+        for f in $FILES; do [ -e "$f" ] && echo "$f" >> "$B/existed" && cp -a "$f" "$B/$(echo "$f" | tr / _)"; done
+        systemctl is-enabled tmp.mount >/dev/null 2>&1 && echo enabled > "$B/tmp.mount" || echo disabled > "$B/tmp.mount"
+        for u in $MASK; do echo "$u $(state "$u")" >> "$B/masked"; done
+        date -Is > "$B/created"
+    fi
+    for u in $SERVICES; do exists "$u" && systemctl disable --quiet "$u" 2>/dev/null; done
+    for u in $USER_SERVICES; do systemctl --global disable --quiet "$u" 2>/dev/null; done
+    mkdir -p "$(dirname "$JOURNAL")" "$(dirname "$TMPCONF")" "$(dirname "$SYSCTL")"
+    printf '# mos-optimize: journal in RAM (less SD-card wear)\n[Journal]\nStorage=volatile\nRuntimeMaxUse=16M\n' > "$JOURNAL"
+    printf '# mos-optimize: /tmp in RAM, at most 64 MB\n[Mount]\nOptions=mode=1777,strictatime,nosuid,nodev,size=64M\n' > "$TMPCONF"
+    printf '# mos-optimize: fewer, larger SD-card writes\nvm.dirty_writeback_centisecs = 1500\n' > "$SYSCTL"
+    [ -d /etc/cloud ] && echo "disabled by mos-optimize (MicroOS has its own setup wizard)" > "$CLOUD"
+    for u in $MASK; do systemctl mask --quiet "$u" 2>/dev/null; done
+    systemctl enable --quiet tmp.mount 2>/dev/null || ln -sf /usr/lib/systemd/system/tmp.mount /etc/systemd/system/local-fs.target.wants/tmp.mount
+    if [ $OFFLINE = 0 ]; then
+        systemctl daemon-reload; sysctl -q -p "$SYSCTL"; systemctl restart systemd-journald
+        echo "applied - restart to get the full effect (/tmp in RAM, fewer services at boot)"
+    fi
+}
+
+rollback() {
+    [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
+    [ -f "$B/units" ] || { echo "nothing to roll back (no backup in $B)"; exit 0; }
+    while read -r u st; do
+        case "$st" in enabled|enabled-runtime|static|alias|indirect) systemctl enable --quiet "$u" 2>/dev/null ;; esac
+    done < "$B/units"
+    while read -r u st; do [ "$st" = enabled ] && systemctl --global enable --quiet "$u" 2>/dev/null; done < "$B/user-units" 2>/dev/null
+    for f in $FILES; do
+        rm -f "$f"
+        grep -qx "$f" "$B/existed" 2>/dev/null && cp -a "$B/$(echo "$f" | tr / _)" "$f"
+    done
+    while read -r u st; do [ "$st" != masked ] && systemctl unmask --quiet "$u" 2>/dev/null; done < "$B/masked" 2>/dev/null
+    [ "$(cat "$B/tmp.mount" 2>/dev/null)" = enabled ] || { systemctl disable --quiet tmp.mount 2>/dev/null; rm -f /etc/systemd/system/local-fs.target.wants/tmp.mount; }
+    rm -rf "$B"
+    if [ $OFFLINE = 0 ]; then
+        systemctl daemon-reload; sysctl -q --system; systemctl restart systemd-journald
+        echo "rolled back - restart to finish"
+    fi
+}
+
+status() {
+    echo "backup: $( [ -f "$B/created" ] && echo "yes, from $(cat "$B/created")" || echo none )"
+    for u in $SERVICES; do printf '  %-36s %s\n' "$u" "$(state "$u")"; done
+    for u in $USER_SERVICES; do printf '  %-36s %s (user)\n' "$u" "$(systemctl --global is-enabled "$u" 2>/dev/null || echo missing)"; done
+    for f in $FILES; do printf '  %-60s %s\n' "$f" "$( [ -e "$f" ] && echo present || echo - )"; done
+    printf '  %-36s %s\n' "tmp.mount (/tmp in RAM)" "$(systemctl is-enabled tmp.mount 2>/dev/null)"
+    for u in $MASK; do printf '  %-36s %s\n' "$u" "$(state "$u")"; done
+}
+
+case "${1:-status}" in
+    apply) apply ;;
+    rollback) rollback ;;
+    status) status ;;
+    *) echo "usage: mos-optimize apply|rollback|status"; exit 2 ;;
+esac

@@ -103,7 +103,7 @@ Wizard usable by keyboard | Focus navigation | C | Keyboard
 Saved immediately | Every choice persisted | C | -
 Re-run wizard | From Settings > System | C | -
 Headless Wi-Fi file | microos-wifi.txt on the boot partition | C | Wi-Fi
-Imager Wi-Fi settings | cloud-init customisation kept working | P | Wi-Fi
+Imager Wi-Fi settings | Not used: cloud-init is off for a faster boot; use microos-wifi.txt or the wizard | U | Wi-Fi
 ## Theming and customisation
 Dark theme | Default | C | -
 Light theme | Alternative | C | -

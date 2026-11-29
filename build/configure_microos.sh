@@ -20,6 +20,31 @@ if apt-cache show pi-bluetooth >/dev/null 2>&1; then
 fi
 apt-mark unhold raspi-firmware linux-image-rpi-v6 linux-image-rpi-v7 linux-image-rpi-v7l linux-image-rpi-v8 \
     linux-image-rpi-2712 initramfs-tools rpi-eeprom >/dev/null 2>&1 || true
+
+log "removing packages MicroOS never uses"
+# compilers + kernel headers (Raspberry Pi OS ships them for building drivers; MicroOS never
+# compiles anything), EEPROM images for the Pi 4/5 (the Zero 2 W has no EEPROM), the Raspberry Pi
+# Connect remote-access service, Matroska tools and Python type stubs.
+REMOVE="build-essential gcc g++ cpp make gcc-14 g++-14 cpp-14 libstdc++-14-dev gcc-14-arm-linux-gnueabihf \
+        g++-14-arm-linux-gnueabihf cpp-14-arm-linux-gnueabihf binutils binutils-arm-linux-gnueabihf \
+        rpi-eeprom rpi-connect-lite mkvtoolnix python3-typeshed $(dpkg-query -W -f '${Package}\n' 'linux-headers-*' 2>/dev/null)"
+# never removed, even indirectly (the removal is skipped entirely if apt would take one of these)
+PROTECT="python3 python3-pygame python3-evdev network-manager wpasupplicant bluez pi-bluetooth alsa-utils ffmpeg \
+         chromium cage rpicam-apps rpicam-apps-lite v4l-utils zbar-tools qrencode sudo openssl systemd udev \
+         raspi-firmware linux-image-rpi-v7 linux-image-rpi-v8 initramfs-tools avahi-daemon rpi-swap \
+         systemd-zram-generator fonts-dejavu-core ca-certificates"
+present=$(for p in $REMOVE; do dpkg -s "$p" >/dev/null 2>&1 && echo "$p"; done | tr '\n' ' ')
+if [ -n "$present" ]; then
+    sim=$(apt-get -s purge --auto-remove $present 2>/dev/null | awk '/^Purg /{print $2}')
+    blocked=""
+    for p in $PROTECT; do echo "$sim" | grep -qx "$p" && blocked="$blocked $p"; done
+    if [ -n "$blocked" ]; then
+        log "NOT removing packages: apt would also remove$blocked"
+    else
+        log "purging: $(echo "$sim" | wc -l) packages ($present + no longer needed dependencies)"
+        apt-get purge -y --auto-remove $present >/dev/null
+    fi
+fi
 apt-get clean
 rm -rf /var/lib/apt/lists/*_Packages /var/lib/apt/lists/*_Translation-* /var/cache/apt/*.bin
 
@@ -48,19 +73,14 @@ systemctl mask userconfig.service >/dev/null 2>&1 || true
 # console before MicroOS starts; MicroOS asks these questions in its own wizard instead.
 systemctl mask systemd-firstboot.service >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/getty@tty1.service.d/autologin.conf
-systemctl enable microos.service microos-bootcfg.service microos-splash.service microos-shutdown-splash.service
+systemctl enable microos.service microos-bootcfg.service microos-splash.service microos-shutdown-splash.service \
+    microos-report.timer
 systemctl set-default multi-user.target
 systemctl disable ssh >/dev/null 2>&1 || true          # enable from Settings or with an "ssh" file on the boot partition
-# services MicroOS does not need (less boot time, RAM and SD-card writes):
-#  console-setup / keyboard-setup: text-console font+keymap (MicroOS draws its own UI; the
-#  recovery console keeps the kernel's default US layout), apparmor: no profiles are used,
-#  e2scrub / dpkg-db-backup: periodic disk checks and package database backups
-for s in rpi-eeprom-update.service apt-daily.timer apt-daily-upgrade.timer man-db.timer ModemManager.service \
-         triggerhappy.service triggerhappy.socket dphys-swapfile.service \
-         console-setup.service keyboard-setup.service apparmor.service e2scrub_reap.service e2scrub_all.timer \
-         dpkg-db-backup.timer; do
-    systemctl disable "$s" >/dev/null 2>&1 || true
-done
+systemctl disable dphys-swapfile.service >/dev/null 2>&1 || true   # rpi-swap (zram + file) is used instead
+# services, journal, /tmp and write-back tuning: one script, also usable on a running Pi
+# (sudo mos-optimize apply|rollback|status) - see the comments in mos-optimize
+/usr/lib/microos/bin/mos-optimize apply --offline
 
 log "identity"
 echo microos > /etc/hostname
@@ -106,6 +126,13 @@ EOF2
 
 log "precompiling Python bytecode"
 python3 -m compileall -q -j 0 /usr/lib/microos/versions >/dev/null || python3 -m compileall -q /usr/lib/microos/versions >/dev/null
+
+log "first-boot housekeeping done now instead of on the Pi"
+# ldconfig, the journal catalog and systemd-update-done otherwise run at the first boot
+# (ConditionNeedsUpdate) and took ~40 s in emulation
+ldconfig
+journalctl --update-catalog 2>/dev/null || true
+touch /etc/.updated /var/.updated
 
 log "sanity checks"
 python3 -c "import pygame, evdev, sqlite3; print('pygame', pygame.version.ver, '| SDL', pygame.get_sdl_version())"

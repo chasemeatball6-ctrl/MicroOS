@@ -17,12 +17,10 @@ Compare the SHA-256 checksum with `MicroOS-1.0.0.img.xz.sha256`:
 3. **Choose OS** → scroll to the bottom → **Use custom** → select `MicroOS-1.0.0.img.xz`
    (no need to decompress it).
 4. **Choose Storage** → your microSD card. Double-check: everything on it will be erased.
-5. **Next**. Imager asks whether to apply OS customisation settings:
-   * **No** is fine — MicroOS has its own setup wizard.
-   * **Edit settings** works too, but only these options matter: *wireless LAN* (SSID, password,
-     country) and *Services → Enable SSH*. Leave hostname/username alone: MicroOS uses the user
-     `mos` and sets the device name in its wizard. (Imager may still create the extra user you
-     enter; it is harmless.)
+5. **Next**. Imager asks whether to apply OS customisation settings: choose **No**.
+   MicroOS has its own setup wizard (Wi-Fi, device name, PIN) and does not run Imager's
+   customisation (cloud-init is switched off for a faster boot). For Wi-Fi without a screen,
+   use `microos-wifi.txt` on the `bootfs` drive instead (see `microos-wifi.txt.example`).
 6. Confirm, wait for writing **and verifying** to finish, then eject the card.
 
 Other tools (balenaEtcher, `dd`, Win32 Disk Imager with the decompressed `.img`) work as well.

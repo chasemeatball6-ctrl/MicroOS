@@ -1,0 +1,102 @@
+#!/bin/bash
+# MicroOS system report / benchmark (runs as root; microos-report.timer starts it 90 s after boot).
+# Writes /boot/firmware/microos-report.txt - plug the SD card into a computer to read it
+# (drive "bootfs"). Also: sudo /usr/lib/microos/bin/mos-report [--print]
+#
+# Measured: boot time, failed/duplicate services, RAM + swap, idle CPU (10 s sample), CPU
+# temperature + throttling, SD-card writes since boot, storage, process list, app launch
+# times, input/USB devices (mouse/keyboard/touch detection), recent errors.
+OUT=/boot/firmware/microos-report.txt
+TMP=$(mktemp)
+sec() { echo; echo "== $*"; }
+ui_pid() { ps -eo pid=,args= | awk '/python3 -m microos/ && !/awk/ {print $1; exit}'; }
+# emulator benchmark: wait until boot is complete and the interface has been idle for 60 s
+if grep -qw "microos.bench=[a-z]*" /proc/cmdline; then
+    for _ in $(seq 120); do
+        p=$(ui_pid)
+        if [ -n "$p" ] && systemctl is-active -q multi-user.target; then
+            age=$(ps -o etimes= -p "$p" | tr -d ' ')
+            [ "${age:-0}" -ge 60 ] && break
+        fi
+        sleep 5
+    done
+fi
+{
+echo "MicroOS system report - $(date -Is)"
+echo "version: $(readlink /usr/lib/microos/current | xargs basename 2>/dev/null)  kernel: $(uname -r)"
+echo "model: $(tr -d '\0' < /proc/device-tree/model 2>/dev/null)"
+echo "uptime: $(cut -d' ' -f1 /proc/uptime) s"
+
+sec "boot time"
+# measured the same way on every version: seconds after the kernel started
+mono() { local v; v=$(systemctl show "$1" -p ActiveEnterTimestampMonotonic --value 2>/dev/null); [ -n "$v" ] && [ "$v" != 0 ] && awk -v v="$v" 'BEGIN{printf "%.1f s", v/1000000}' || echo "-"; }
+echo "MicroOS service started:      $(mono microos.service) after power-on"
+pid=$(ui_pid)
+if [ -n "$pid" ]; then
+    st=$(awk '{print $22}' "/proc/$pid/stat"); hz=$(getconf CLK_TCK)
+    awk -v s="$st" -v h="$hz" 'BEGIN{printf "MicroOS interface process:    %.1f s after power-on\n", s/h}'
+fi
+echo "multi-user target reached:    $(mono multi-user.target) after power-on"
+systemd-analyze 2>&1 | head -3
+echo "-- slowest units"
+systemd-analyze blame --no-pager 2>/dev/null | head -12
+echo "-- MicroOS interface start (critical chain)"
+systemd-analyze critical-chain microos.service --no-pager 2>/dev/null | tail -n +3 | head -8
+grep -h "interface ready" /home/mos/.local/share/microos/microos.log 2>/dev/null | tail -2
+
+sec "failed units"
+systemctl --failed --no-legend --no-pager 2>&1 || true
+sec "running services"
+systemctl list-units --type=service --state=running --no-legend --no-pager | awk '{print $1}' | tr '\n' ' '; echo
+echo "count: $(systemctl list-units --type=service --state=running --no-legend --no-pager | wc -l)"
+
+sec "memory"
+free -m
+echo "-- swap"
+swapon --show 2>/dev/null
+zramctl 2>/dev/null
+echo "-- biggest processes (RSS MB)"
+ps -eo rss=,comm= --sort=-rss | head -12 | awk '{printf "%7.1f  %s\n", $1/1024, $2}'
+echo "processes: $(ps -e --no-headers | wc -l)  threads: $(ps -eLf --no-headers | wc -l)"
+
+sec "CPU (10 s sample, idle system)"
+read -r _ u1 n1 s1 i1 w1 q1 sq1 _ < /proc/stat
+sleep 10
+read -r _ u2 n2 s2 i2 w2 q2 sq2 _ < /proc/stat
+busy=$(( (u2+n2+s2+q2+sq2) - (u1+n1+s1+q1+sq1) )); tot=$(( busy + (i2+w2) - (i1+w1) ))
+[ $tot -gt 0 ] && echo "cpu busy: $(( 1000 * busy / tot / 10 )).$(( 1000 * busy / tot % 10 )) %"
+echo "load: $(cut -d' ' -f1-3 /proc/loadavg)"
+echo "governor: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)  freq: $(( $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0) / 1000 )) MHz"
+ps -eo pcpu=,comm= --sort=-pcpu | head -5
+
+sec "temperature"
+t=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null) && echo "cpu: $(( t / 1000 )).$(( t % 1000 / 100 )) C" || echo "cpu: (no sensor)"
+command -v vcgencmd >/dev/null && { vcgencmd measure_temp; vcgencmd get_throttled; } 2>/dev/null
+
+sec "storage"
+df -h / /boot/firmware 2>/dev/null
+dev=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null)
+[ -n "$dev" ] && awk -v d="$dev" '$3==d {printf "SD-card writes since boot: %.1f MB (%d write requests)\n", $10*512/1048576, $8}' /proc/diskstats
+echo "root mount: $(findmnt -no OPTIONS /)"
+
+sec "app launch times (from the MicroOS log)"
+grep -h "launched " /home/mos/.local/share/microos/microos.log 2>/dev/null | tail -12
+
+sec "input devices"
+grep -E "^N: Name|^H: Handlers" /proc/bus/input/devices 2>/dev/null | paste - - | sed 's/N: Name=//; s/H: Handlers=/  -> /'
+grep -h "input /dev\|cannot open" /home/mos/.local/share/microos/microos.log 2>/dev/null | tail -8
+sec "USB devices"
+for d in /sys/bus/usb/devices/*; do [ -f "$d/product" ] && echo "$(cat "$d/product") [$(cat "$d/idVendor" 2>/dev/null):$(cat "$d/idProduct" 2>/dev/null)]"; done
+sec "network"
+nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null
+sec "errors this boot (last 30)"
+journalctl -b -p err --no-pager -q 2>/dev/null | tail -30
+} > "$TMP" 2>&1
+
+[ "${1:-}" = "--print" ] && cat "$TMP"
+cp "$TMP" "$OUT.new" 2>/dev/null && mv "$OUT.new" "$OUT" && sync
+rm -f "$TMP"
+# benchmark runs in the emulator: power off / reboot when asked on the kernel command line
+if grep -qw "microos.bench=poweroff" /proc/cmdline; then systemctl poweroff; fi
+if grep -qw "microos.bench=reboot" /proc/cmdline; then systemctl reboot; fi
+exit 0

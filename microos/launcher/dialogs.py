@@ -71,37 +71,54 @@ class Alert(Confirm):
 
 
 class Prompt(Dialog):
+    """Text / password question. `screen` is the area ABOVE the on-screen keyboard (the shell
+    passes it), so the field and the buttons are never covered by the keyboard."""
+
     def __init__(self, title, value="", on_ok=None, placeholder="", password=False, ok="OK", message=""):
         self.title, self.value, self.on_ok = title, value, on_ok
         self.placeholder, self.password, self.ok, self.message = placeholder, password, ok, message
         self.first = True
+        self.reveal = False
 
     def draw(self, ui, screen):
         self.scrim(ui, screen, dismiss=False)
         t = ui.t
-        h = ui.dp(20 + 30 + 52 + 64) + (ui.dp(24) if self.message else 0)
-        # sit above the virtual keyboard
-        r = self.card_rect(ui, screen, h)
-        r.y = max(screen.y + ui.dp(12), min(r.y, screen.bottom - h - ui.dp(8)))
+        # normal layout, or a compact one when only a little room is left above the keyboard
+        compact = screen.h < ui.dp(20 + 30 + 52 + 64 + 24)
+        pad, title_h, field_h, btn_h = (ui.dp(12), ui.dp(26), ui.dp(36), ui.dp(34)) if compact else \
+            (ui.dp(20), ui.dp(32), ui.dp(40), ui.dp(40))
+        msg_h = ui.dp(22) if self.message and not compact else 0
+        h = pad + title_h + msg_h + field_h + ui.dp(10) + btn_h + pad
+        r = pygame.Rect(0, 0, min(screen.w - ui.dp(16 if compact else 32), ui.dp(380)), min(h, screen.h - ui.dp(8)))
+        r.center = screen.center
+        r.y = max(screen.y + ui.dp(4), min(r.y, screen.bottom - r.h - ui.dp(4)))
         ui.blocker("dlg:card", r)
-        ui.card(r, t["surface"], 20)
-        ui.label(self.title, r.x + ui.dp(20), r.y + ui.dp(18), 17, t["text"], True, maxw=r.w - ui.dp(40))
-        y = r.y + ui.dp(50)
-        if self.message:
-            ui.label(self.message, r.x + ui.dp(20), y, 12, t["text2"], maxw=r.w - ui.dp(40))
-            y += ui.dp(24)
+        ui.card(r, t["surface"], 20 if not compact else 14)
+        ui.label(self.title, r.x + pad, r.y + pad, 15 if compact else 17, t["text"], True, maxw=r.w - 2 * pad)
+        y = r.y + pad + title_h
+        if msg_h:
+            ui.label(self.message, r.x + pad, y, 12, t["text2"], maxw=r.w - 2 * pad)
+            y += msg_h
         if self.first:
             ui.focus = "dlg:field"
             self.first = False
-        self.value, sub = ui.text_field("dlg:field", (r.x + ui.dp(20), y, r.w - ui.dp(40), ui.dp(40)), self.value,
-                                        self.placeholder, self.password)
-        bw = (r.w - ui.dp(52)) // 2
-        by = r.bottom - ui.dp(56)
-        if ui.button("dlg:cancel", (r.x + ui.dp(20), by, bw, ui.dp(40)), "Cancel", "tonal") or \
+        elif ui.pressed and ui.active == "dlg:card":
+            ui.focus = "dlg:field"           # tapping the card itself must not hide the keyboard
+        eye = ui.dp(40) if self.password else 0
+        fr = pygame.Rect(r.x + pad, y, r.w - 2 * pad - eye, field_h)
+        self.value, sub = ui.text_field("dlg:field", fr, self.value, self.placeholder, self.password and not self.reveal)
+        if self.password:
+            if ui.icon_button("dlg:reveal", (fr.right + eye // 2, fr.centery), "eye", 34,
+                              color=t["accent"] if self.reveal else t["text2"]):
+                self.reveal = not self.reveal
+                ui.focus = "dlg:field"
+        bw = (r.w - 2 * pad - ui.dp(12)) // 2
+        by = r.bottom - pad - btn_h
+        if ui.button("dlg:cancel", (r.x + pad, by, bw, btn_h), "Cancel", "tonal") or \
                 any(k.key == "esc" for k in ui.keys):
             ui.focus = None
             self.close()
-        if ui.button("dlg:ok", (r.x + ui.dp(32) + bw, by, bw, ui.dp(40)), self.ok) or sub:
+        if ui.button("dlg:ok", (r.right - pad - bw, by, bw, btn_h), self.ok) or sub:
             ui.focus = None
             self.close()
             if self.on_ok:

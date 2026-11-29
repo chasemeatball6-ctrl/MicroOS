@@ -87,8 +87,11 @@ class TextArea:
                 ui.consumed_keys = True
         off = ui.scroll_begin(aid + ":s", rect, content)
         ui.region(aid, rect)
+        if not readonly:
+            ui.text_inputs.append((aid, pygame.Rect(rect), "area", self))
         if ui.clicked(aid) or (ui.tapped and ui.active == aid + ":s"):
             ui.focus = aid
+            ui.reveal_pending = None
             # place cursor at tap position
             ln = int((ui.py - rect.y - pad + off) // lh)
             ln = max(0, min(len(lines) - 1, ln))

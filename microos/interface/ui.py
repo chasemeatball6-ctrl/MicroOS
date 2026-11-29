@@ -73,6 +73,9 @@ class UI:
         self.focus = None          # text-input focus id
         self.focus_seen = False
         self.cursor = {}           # text cursor positions
+        self.text_inputs = []
+        self.reveal_pending = None # field to scroll into view once focused
+        self._focus_begin = None
         self.now = time.monotonic()
         self.last_frame = self.now
         self.dt = 0.0
@@ -136,8 +139,10 @@ class UI:
         self.parents = {}
         self.focusables = []
         self.focus_seen = False
+        self.text_inputs = []      # (id, rect, kind, owner) of text fields drawn this frame (tests, a11y)
         if ev is not None:
             self._apply(ev)
+        self._focus_begin = self.focus
         # long press detection runs on every frame (timer ticks included)
         if self.down and not self.moved and not self.long_fired:
             lp = self.settings["touch.long_press_ms"] / 1000.0
@@ -261,7 +266,10 @@ class UI:
         if self.nav_mode and 0 <= self.nav_index < len(self.focusables):
             fid, r = self.focusables[self.nav_index]
             pygame.draw.rect(self.surf, self.t["accent"], r.inflate(4, 4), max(2, self.dp(2)), border_radius=self.dp(10))
-        if self.focus and not self.focus_seen:
+        # a field that held focus but was not drawn this frame loses it (its screen is gone);
+        # focus GIVEN during this frame (e.g. a Go button focusing an empty box) is kept until
+        # the field draws on the next frame
+        if self.focus and not self.focus_seen and self.focus == self._focus_begin:
             self.focus = None
         if self.released or (not self.down and self.ev is not None and self.ev.type == "cancel"):
             self.active = None
@@ -438,7 +446,37 @@ class UI:
         st["off"] = float(off)
         st["vel"] = 0.0
 
+    def ensure_visible(self, rid, r):
+        """Scroll the innermost scroll area so rect r (a focused field) is fully visible - e.g.
+        above the on-screen keyboard, which shrinks the app's area when it opens."""
+        if not self.scroll_stack:
+            self.reveal_pending = None
+            return
+        st = self.state.get(self.scroll_stack[-1])
+        view = st.get("rect") if st else None
+        if view is None:
+            return
+        m = self.dp(8)
+        if r.bottom > view.bottom - m:
+            st["off"] += r.bottom - view.bottom + m
+            st["vel"] = 0.0
+            self.request_anim()
+        elif r.top < view.top:
+            st["off"] -= view.top - r.top + m
+            st["vel"] = 0.0
+            self.request_anim()
+        else:
+            self.reveal_pending = None      # visible: done
+
     def scroll_reset(self, sid):
+        if sid in self.scroll_stack:
+            # this scroll area is being drawn right now (e.g. a row inside it switched the page):
+            # dropping its state would break the matching scroll_end - just go back to the top
+            st = self.state.get(sid)
+            if st is not None:
+                st["off"] = 0.0
+                st["vel"] = 0.0
+            return
         self.state.pop(sid, None)
 
     # ------------------------------------------------------------------
@@ -454,7 +492,7 @@ class UI:
                 pygame.draw.rect(s, color, (0, 0, w, h), width, border_radius=radius)
                 self._alpha_cache[key] = s
                 self._alpha_bytes += w * h * 4
-                while self._alpha_bytes > 24 * 1024 * 1024 and len(self._alpha_cache) > 1:
+                while self._alpha_bytes > 8 * 1024 * 1024 and len(self._alpha_cache) > 1:   # 512 MB Pi
                     old_key = next(iter(self._alpha_cache))
                     self._alpha_bytes -= old_key[0] * old_key[1] * 4
                     del self._alpha_cache[old_key]
@@ -741,10 +779,14 @@ class UI:
         r = pygame.Rect(r)
         t = self.t
         self.region(fid, r, focusable=True)
+        self.text_inputs.append((fid, pygame.Rect(r), "field", None))
         if self.clicked(fid):
             self.focus = fid
             self.cursor[fid] = len(value)
+            self.reveal_pending = fid
         focused = self.focus == fid
+        if focused and self.reveal_pending == fid:
+            self.ensure_visible(fid, r)
         if focused:
             self.focus_seen = True
         pygame.draw.rect(self.surf, t["surface2"], r, border_radius=self.dp(10))

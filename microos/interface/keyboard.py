@@ -33,6 +33,12 @@ class VirtualKeyboard:
         return rows * key_h + ui.dp(8)
 
     def draw(self, ui, rect):
+        before = (self.page, self.shift, self.caps)
+        self._draw(ui, rect)
+        if (self.page, self.shift, self.caps) != before:
+            ui.request_anim()       # keys of the new page / case must show at once, not at the next touch
+
+    def _draw(self, ui, rect):
         t = ui.t
         ui.blocker("osk:bg", rect)
         pygame.draw.rect(ui.surf, mix(t["surface"], t["bg"], 0.3), rect)
@@ -79,7 +85,7 @@ class VirtualKeyboard:
                 x += kw
             if last_letter_row:
                 if self._key(ui, "osk:bksp", pygame.Rect(int(x), y, int(kw * 1.5) - gap, kh - gap), "⌫", special=True, repeat=True):
-                    self.shell.input.post(Ev("key", key="backspace"))
+                    self.shell.input.post(Ev("key", src="osk", key="backspace"))
             y += kh
         # bottom row
         x = rect.x + gap
@@ -92,20 +98,20 @@ class VirtualKeyboard:
                 if kid == "osk:page":
                     self.page = 0 if self.page else 1
                 elif kid == "osk:space":
-                    self.shell.input.post(Ev("key", key="space", char=" "))
+                    self.shell.input.post(Ev("key", src="osk", key="space", char=" "))
                 elif kid == "osk:enter":
-                    self.shell.input.post(Ev("key", key="enter", char="\n"))
+                    self.shell.input.post(Ev("key", src="osk", key="enter", char="\n"))
                 elif kid == "osk:comma":
-                    self.shell.input.post(Ev("key", key="comma", char=","))
+                    self.shell.input.post(Ev("key", src="osk", key="comma", char=","))
                 elif kid == "osk:dot":
-                    self.shell.input.post(Ev("key", key="dot", char="."))
+                    self.shell.input.post(Ev("key", src="osk", key="dot", char="."))
             x += w * frac
         # hide keyboard button
         if ui.icon_button("osk:hide", (rect.right - ui.dp(18), rect.y - ui.dp(16)), "down", 28, bg=t["surface2"]):
             ui.focus = None
 
     def _emit(self, ui, char, base):
-        self.shell.input.post(Ev("key", key=base, char=char))
+        self.shell.input.post(Ev("key", src="osk", key=base, char=char))
         if self.shell.settings["keyboard.sound"]:
             self.shell.sound.click()
 

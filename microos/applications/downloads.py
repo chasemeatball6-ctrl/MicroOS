@@ -100,8 +100,12 @@ class App(BaseApp):
         fr = pygame.Rect(content.x + ui.dp(8), content.y, content.w - ui.dp(100), ui.dp(40))
         self.url, sub = ui.text_field("dl:url", fr, self.url, "https://… file link")
         if ui.button("dl:go", (fr.right + ui.dp(6), fr.y, ui.dp(78), fr.h), "Get") or sub:
-            self.start(self.url)
-            ui.focus = None
+            if not self.url.strip():
+                ui.focus = "dl:url"
+                self.toast("Paste or type the link of the file first")
+            else:
+                self.start(self.url)
+                ui.focus = None
         body = pygame.Rect(content.x, fr.bottom + ui.dp(6), content.w, content.bottom - fr.bottom - ui.dp(6))
         f = Form(ui, body, "dl:list")
         if self.jobs:

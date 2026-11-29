@@ -21,7 +21,7 @@ No Python, terminal or scripts are needed on the device.
 
 1. Get `MicroOS-1.0.0.img.xz` (see [Building](#building-the-image) — or the release you were given).
 2. Open **Raspberry Pi Imager** → *Choose Device*: Raspberry Pi Zero 2 W → *Choose OS*: **Use custom** → select the `.img.xz`.
-3. Choose your microSD card → *Next*. You can skip OS customisation (or use it only for Wi-Fi).
+3. Choose your microSD card → *Next*. Choose **No** when asked about OS customisation (MicroOS has its own setup wizard).
 4. Insert the card into the Pi Zero 2 W, connect the display (and USB hub with camera / mouse / keyboard).
 5. Connect power. The MicroOS boot animation appears, then the **setup wizard** (first boot only),
    then the lock screen on every later boot.

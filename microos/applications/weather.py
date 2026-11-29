@@ -78,6 +78,8 @@ class App(BaseApp):
         content, act = self.header(ui, rect, "Weather", [("loc", "search"), ("refresh", "refresh")])
         if act == "refresh" and s["weather.lat"] is not None:
             self.refresh()
+        elif act == "refresh":
+            self.toast("Choose a location first")
         elif act == "loc":
             self.geo = []
         if self.task and self.task.done:
@@ -126,6 +128,8 @@ class App(BaseApp):
         if f.button("Search", "filled", icon="search") or sub:
             if self.search.strip():
                 self.task = util.Task(geocode, self.search.strip())
+            else:
+                self.toast("Type a city name first")
         units = f.segmented("Units", [("metric", "°C, km/h"), ("imperial", "°F, mph")], s["weather.units"])
         if units != s["weather.units"]:
             s.set("weather.units", units)

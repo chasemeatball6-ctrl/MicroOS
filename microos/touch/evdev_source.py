@@ -87,7 +87,25 @@ class EvdevSource:
         self.last_scan = 0
         self.available = evdev is not None
         self._known = set()
+        # self-pipe: wake() from any thread interrupts the select() below at once, so results of
+        # background work (Wi-Fi scan, downloads, camera frames) show without waiting for a timeout
+        self._rp, self._wp = os.pipe()
+        os.set_blocking(self._rp, False)
+        os.set_blocking(self._wp, False)
         self.scan()
+
+    def wake(self):
+        try:
+            os.write(self._wp, b"x")
+        except (BlockingIOError, OSError):
+            pass            # pipe already full: a wake-up is pending anyway
+
+    def _drain_wake(self):
+        try:
+            while os.read(self._rp, 512):
+                pass
+        except (BlockingIOError, OSError):
+            pass
 
     def scan(self):
         self.last_scan = time.monotonic()
@@ -130,15 +148,16 @@ class EvdevSource:
         if time.monotonic() - self.last_scan > 2.0:
             if self.scan():
                 out.append(("devices",))
-        if not self.devices:
-            time.sleep(min(timeout, 0.5)) if timeout else None
-            return out
         fds = {d.dev.fd: d for d in self.devices.values()}
+        wait = timeout if fds else min(timeout, 2.0)     # no devices: still rescan for hot-plug every 2 s
         try:
-            r, _, _ = select.select(list(fds), [], [], timeout)
+            r, _, _ = select.select(list(fds) + [self._rp], [], [], wait)
         except (OSError, ValueError):
             self.scan()
             return out
+        if self._rp in r:
+            self._drain_wake()
+            r = [fd for fd in r if fd != self._rp]
         for fd in r:
             d = fds[fd]
             try:

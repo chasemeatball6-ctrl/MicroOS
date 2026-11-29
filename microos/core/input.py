@@ -83,6 +83,16 @@ class InputManager:
     def post(self, ev):
         self.queue.append(ev)
 
+    def wake(self):
+        """Interrupt a blocking poll() from any thread (thread-safe)."""
+        if self.evdev:
+            self.evdev.wake()
+        elif self.use_sdl:
+            try:
+                pygame.event.post(pygame.event.Event(pygame.USEREVENT))
+            except pygame.error:
+                pass
+
     # ---- main poll ---------------------------------------------------------
     def poll(self, timeout):
         """Block up to timeout seconds; return a list of Ev."""
@@ -205,6 +215,10 @@ class InputManager:
     def _mouse_button(self, name, pressed):
         if self.settings["mouse.left_handed"]:
             name = {"left": "right", "right": "left"}.get(name, name)
+        if pressed:
+            # a pointer click counts like a touch for showing the on-screen keyboard: mouse-only
+            # users must get it too (many wireless mouse receivers also report keyboard keys)
+            self.last_touch_time = time.monotonic()
         self.pointer.show()
         x, y = self.pointer.pos
         if name == "left":
@@ -276,6 +290,8 @@ class InputManager:
                 self.post(Ev("move" if e.buttons[0] else "hover", x, y, "mouse"))
             elif e.button == 1:
                 self.mouse_down = e.type == pygame.MOUSEBUTTONDOWN
+                if self.mouse_down:
+                    self.last_touch_time = time.monotonic()
                 self.post(Ev("down" if self.mouse_down else "up", x, y, "mouse"))
             elif e.button == 3 and e.type == pygame.MOUSEBUTTONDOWN:
                 self.post(Ev("rclick", x, y, "mouse"))

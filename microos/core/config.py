@@ -54,7 +54,6 @@ DEFAULTS = {
     "mouse.natural_scroll": False,
     "keyboard.osk": "auto",          # auto | always | never
     "keyboard.sound": False,
-    "keyboard.layout": "us",
     # navigation
     "nav.mode": "buttons",           # buttons | gestures
     "nav.edge_gestures": True,
@@ -63,12 +62,10 @@ DEFAULTS = {
     "clock.24h": True,
     "lock.pin": "",                  # salted sha256 "salt$hash"; empty = no PIN
     "lock.show_notifications": True,
-    "lock.clock_style": "large",
     # sound
     "sound.volume": 60,
     "sound.notifications": True,
     "sound.startup": False,          # Part 5: disabled by default
-    "sound.touch": False,
     # notifications
     "notify.dnd": False,
     "notify.history_days": 7,
@@ -95,7 +92,6 @@ DEFAULTS = {
     "camera.timer": 0,
     "camera.allowed": True,
     # updates / backup
-    "update.channel": "stable",
     "update.server": "",
     "update.auto_check": False,
     "backup.auto": False,
@@ -106,7 +102,6 @@ DEFAULTS = {
     "dev.show_fps": False,
     "dev.show_touches": False,
     # misc
-    "browser.home": "https://example.com/",
     "startup.apps": [],
     "apps.hidden": [],
     "apps.favorites": [],

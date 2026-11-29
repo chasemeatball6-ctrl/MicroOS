@@ -1,0 +1,9 @@
+[Unit]
+Description=MicroOS system report (boot time, memory, CPU, temperature, devices) on the boot partition
+After=microos.service
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/lib/microos/bin/mos-report

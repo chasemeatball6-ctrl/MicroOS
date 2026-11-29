@@ -7,9 +7,9 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 | Status | Count |
 |---|---|
 | Complete | 1034 |
-| Partially complete | 14 |
+| Partially complete | 13 |
 | Planned | 65 |
-| Unsupported | 26 |
+| Unsupported | 27 |
 | **Total** | **1139** |
 
 ## Categories
@@ -689,7 +689,7 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 | MOS-0507 | Saved immediately | Every choice persisted | Complete | 1.0 | - |
 | MOS-0508 | Re-run wizard | From Settings > System | Complete | 1.0 | - |
 | MOS-0509 | Headless Wi-Fi file | microos-wifi.txt on the boot partition | Complete | 1.0 | Wi-Fi |
-| MOS-0510 | Imager Wi-Fi settings | cloud-init customisation kept working | Partially complete | 1.0 | Wi-Fi |
+| MOS-0510 | Imager Wi-Fi settings | Not used: cloud-init is off for a faster boot; use microos-wifi.txt or the wizard | Unsupported | — | Wi-Fi |
 
 ## Theming and customisation
 

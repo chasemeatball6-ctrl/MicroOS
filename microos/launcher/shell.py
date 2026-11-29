@@ -83,6 +83,8 @@ class Shell:
         self.keep_awake = set()
         self.canvas = None
         self._ptr_under = None
+        self.last_pointer_t = 0.0
+        self.last_physkey_t = 0.0
         self.exit_code = 0
         self.resume = None
         self._last_draw = 0.0
@@ -151,11 +153,9 @@ class Shell:
 
     def wake(self):
         self.wake_flag = True
-        try:
-            if pygame.display.get_init():
-                pygame.event.post(pygame.event.Event(pygame.USEREVENT))
-        except pygame.error:
-            pass
+        inp = getattr(self, "input", None)
+        if inp is not None:
+            inp.wake()          # interrupts the input wait at once (evdev: self-pipe; window: SDL event)
 
     # ------------------------------------------------------------------
     # apps
@@ -180,9 +180,11 @@ class Shell:
         app = self.apps.get(app_id)
         try:
             if app is None:
+                t0 = time.monotonic()
                 app = self._instantiate(info)
                 self.apps[app_id] = app
                 app.open(intent)
+                L.info("launched %s (cold) in %d ms", app_id, (time.monotonic() - t0) * 1000)
             else:
                 app.resume()
                 if intent is not None:
@@ -396,7 +398,20 @@ class Shell:
         kinds = self.input.kinds_present()
         if "keyboard" not in kinds:
             return True
-        return self.input.last_touch_time > self.input.last_keyboard_time
+        # A keyboard-like device is present (it may just be a wireless mouse receiver): show the
+        # on-screen keyboard unless the user has really been typing on a physical keyboard since
+        # their last tap or click.
+        return self.last_pointer_t >= self.last_physkey_t
+
+    def osk_rect(self):
+        """Where the on-screen keyboard is drawn (None when hidden): at the bottom, above the
+        navigation bar. Apps, the wizard and dialogs lay themselves out above this."""
+        if not self.osk_visible():
+            return None
+        W, H = self.canvas.get_size()
+        nav = self.bars()[1] if self.mode == "main" else 0
+        kh = self.osk.height(self.ui)
+        return pygame.Rect(0, H - nav - kh, W, kh)
 
     def bars(self):
         app = self.current_app()
@@ -430,6 +445,11 @@ class Shell:
     # frame
     def frame(self, ev, present=True):
         ui = self.ui
+        if ev is not None:
+            if ev.type in ("down", "rclick"):
+                self.last_pointer_t = time.monotonic()
+            elif ev.type == "key" and ev.src != "osk":
+                self.last_physkey_t = time.monotonic()
         ui.begin(ev)
         t0 = time.monotonic()
         try:
@@ -506,9 +526,6 @@ class Shell:
             statusbar.draw(self, ui, pygame.Rect(0, 0, W, sb), transparent=app is None)
         if nav:
             navbar.draw(self, ui, pygame.Rect(0, H - nav, W, nav), transparent=app is None)
-        if self.osk_visible():
-            kh = self.osk.height(ui)
-            self.osk.draw(ui, pygame.Rect(0, H - nav - kh, W, kh))
         navbar.edge_gestures(self, ui, screen, sb, nav)
         if self.recents.open:
             self.recents.draw(ui, pygame.Rect(0, sb, W, H - sb - nav))
@@ -518,11 +535,19 @@ class Shell:
         ui = self.ui
         self.shade.draw(ui, screen)
         statusbar.banner(self, ui, screen)
+        kb = self.osk_rect()
+        # dialogs get the area above the keyboard, so their fields and buttons stay visible
+        area = pygame.Rect(screen.x, screen.y, screen.w, (kb.y if kb else screen.bottom) - screen.y)
         for d in list(self.dialogs):
             if d is self.dialogs[-1]:
-                d.draw(ui, screen)
+                d.draw(ui, area)
             if d.closed and d in self.dialogs:
                 self.dialogs.remove(d)
+        # The on-screen keyboard is drawn LAST (above dialogs and their dimmed backdrop) so its
+        # keys get the taps. Drawn here for every mode - apps, lock screen and setup wizard.
+        kb = self.osk_rect()
+        if kb:
+            self.osk.draw(ui, kb)
         self.toasts.draw(ui, screen)
 
     def overlay_effects(self):
@@ -648,6 +673,11 @@ class Shell:
     # ------------------------------------------------------------------
     # state transitions
     def _after_boot(self):
+        try:
+            up = float(open("/proc/uptime").read().split()[0])
+        except (OSError, ValueError):
+            up = 0.0
+        L.info("interface ready: %.1f s after MicroOS started, %.1f s after power-on", time.monotonic() - self.started, up)
         # Python's garbage collector can pause for tens of ms on the Pi in the middle of an
         # animation: move everything created during start-up out of its way, and collect less often
         import gc
@@ -855,7 +885,32 @@ class Shell:
             from ..recovery import backup as bk
             if bk.auto_backup_due(self.settings) and not getattr(self, "_auto_bk", None):
                 self._auto_bk = util.Task(self._auto_backup)
+            self._auto_update_check()
         self.boot_ok_mark(now)
+
+    def _auto_update_check(self):
+        """Settings > Updates > Check automatically: once a day (6 h after a failure), only when
+        an update server is configured. Shows a notification when a newer version exists."""
+        s = self.settings
+        task = getattr(self, "_upd_task", None)
+        if task is not None:
+            if not task.done:
+                return
+            self._upd_task = None
+            if task.error:
+                s.set("update.last_check", time.time() - 18 * 3600, defer=True)   # retry in ~6 h
+            elif task.result:
+                v = task.result.get("version", "?")
+                self.notifications.post("updates", "MicroOS %s is available" % v, "Tap to open Updates", 1,
+                                        key="update:available", action=lambda: self.launch("updates"))
+            return
+        if not (s["update.auto_check"] and s["update.server"]) or self.safe_mode:
+            return
+        if time.time() - float(s.get("update.last_check", 0) or 0) < 24 * 3600:
+            return
+        s.set("update.last_check", time.time(), defer=True)
+        from ..applications import updates as upd
+        self._upd_task = util.Task(upd.check, s["update.server"])
 
     _boot_marked = False
 
