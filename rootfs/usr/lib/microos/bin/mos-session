@@ -59,6 +59,17 @@ cd "$ROOT" || exit 1
 python3 -m microos --backend "${backend:-auto}" --mode "$mode"
 rc=$?
 
+# 10 = "open the web": MicroOS has closed everything so the browser gets the whole Pi.
+# Run the browser, then start MicroOS again at once (it resumes where it was).
+if [ $rc -eq 10 ] && [ -f "$RUN/web-request" ]; then
+    echo 0 > "$STATE/ui-failures"
+    url=$(head -c 4096 "$RUN/web-request")
+    rm -f "$RUN/web-request"
+    /usr/lib/microos/bin/mos-web "$url" > "$RUN/web.log" 2>&1
+    echo "MicroOS: browser closed (exit $?)" >&2
+    exec "$0"
+fi
+
 if [ $rc -eq 0 ] || [ -f "$RUN/ui-ok" ]; then
     echo 0 > "$STATE/ui-failures"
 else

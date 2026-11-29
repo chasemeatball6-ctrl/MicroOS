@@ -1,0 +1,41 @@
+#!/bin/bash
+# MicroOS Web: run the full browser (Chromium) in the cage kiosk compositor, then exit.
+# Started by mos-session after MicroOS has closed itself ("focus mode"), as user mos on tty1.
+#   mos-web URL
+# Closing the browser window (or Ctrl+Shift+Q) ends cage and returns to MicroOS.
+URL="${1:-about:blank}"
+BROWSER="${MOS_WEB_BROWSER:-$(command -v chromium || command -v chromium-browser)}"
+if [ -z "$BROWSER" ] || ! command -v cage >/dev/null; then
+    echo "mos-web: chromium or cage is not installed" >&2
+    exit 3
+fi
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+PROFILE="$HOME/.config/microos-web"
+mkdir -p "$PROFILE"
+# never show "Chromium didn't shut down correctly" after a power cut
+sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' \
+    "$PROFILE/Default/Preferences" 2>/dev/null
+
+# Low-memory settings for a 512 MB Pi: low-end device mode, at most 2 page processes,
+# small disk cache, no background extras.
+FLAGS=(--ozone-platform=wayland --no-first-run --no-default-browser-check --password-store=basic
+       --user-data-dir="$PROFILE" --enable-low-end-device-mode --renderer-process-limit=2
+       --disk-cache-size=67108864 --noerrdialogs --disable-breakpad --start-maximized
+       --disable-features=Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,InterestFeedContentSuggestions
+       --disable-background-networking --disable-component-update --touch-events=enabled)
+
+start=$(date +%s)
+cage -s -- "$BROWSER" "${FLAGS[@]}" "$URL"
+rc=$?
+# Chromium refuses to start without a working sandbox on some kernels: if it ended within
+# a few seconds with an error, retry once without it.
+if [ $rc -ne 0 ] && [ $(( $(date +%s) - start )) -lt 8 ]; then
+    echo "mos-web: browser exited early ($rc) - retrying without the Chromium sandbox" >&2
+    cage -s -- "$BROWSER" "${FLAGS[@]}" --no-sandbox "$URL"
+    rc=$?
+fi
+# leftover browser helpers (crash handler, zygote) would keep RAM that MicroOS needs now
+pkill -TERM -f -- "$PROFILE" 2>/dev/null
+sleep 0.5
+pkill -KILL -f -- "$PROFILE" 2>/dev/null
+exit $rc

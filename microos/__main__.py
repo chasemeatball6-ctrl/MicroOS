@@ -48,10 +48,9 @@ def main(argv=None):
     from .launcher.shell import Shell
     shell = Shell(a.backend, size, a.mode, settings)
     try:
-        shell.run()
+        return shell.run() or 0
     except KeyboardInterrupt:
-        pass
-    return 0
+        return 0
 
 
 if __name__ == "__main__":

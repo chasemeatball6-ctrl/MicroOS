@@ -1,6 +1,9 @@
 """MicroOS version history (Part 23). Newest first."""
 
 HISTORY = [
+    ("1.0.4", "2026-11-29", "MOS 1.0.4 - the full web",
+     ["Web app: full Chromium browser with tabs and address bar",
+      "Focus mode: MicroOS closes everything while the browser is open and comes back where you were"]),
     ("1.0.3", "2026-11-29", "MOS 1.0.3 - smoother and lighter",
      ["Frame pacing: animations no longer wait a full extra frame after drawing (up to ~2x smoother on the Pi)",
       "Idle screens redraw every 10 s instead of every second (less CPU and heat, less throttling)",

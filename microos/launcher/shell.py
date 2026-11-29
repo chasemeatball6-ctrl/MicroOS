@@ -83,6 +83,8 @@ class Shell:
         self.keep_awake = set()
         self.canvas = None
         self._ptr_under = None
+        self.exit_code = 0
+        self.resume = None
         self._last_draw = 0.0
         self._unpresented = False
         self.fast_frames = 0
@@ -660,8 +662,16 @@ class Shell:
         if self.settings["net.file_sharing"] and not self.safe_mode:
             from ..applications import filesharing_server
             filesharing_server.start(self)
+        resume = self.resume
+        self.resume = None
         if self.mode_arg == "firstboot" or not self.settings["setup.done"]:
             self.start_wizard()
+        elif resume and resume.get("unlocked"):
+            # back from the web browser: straight to where the user was (no boot animation, no PIN)
+            self.mode = "main"
+            app = resume.get("app")
+            if app in self.apps_info:
+                self.launch(app)
         else:
             self.mode = "lock"
             self.lock.reset()
@@ -682,6 +692,44 @@ class Shell:
         from ..settings import resolution
         resolution.check_pending(self)
         screens.save_boot_splash(self)
+
+    # ------------------------------------------------------------------
+    # Web focus mode: MicroOS exits so the full browser gets the whole Pi; mos-session
+    # runs the browser and then starts MicroOS again, which resumes where it was.
+    RESUME_MAX_AGE = 24 * 3600
+
+    def _resume_path(self):
+        return os.path.join(paths.RUN_DIR, "resume.json")
+
+    def request_web(self, url):
+        import json
+        try:
+            os.makedirs(paths.RUN_DIR, exist_ok=True)
+            with open(os.path.join(paths.RUN_DIR, "web-request"), "w") as f:
+                f.write(url)
+            with open(self._resume_path(), "w") as f:
+                json.dump({"t": time.time(), "unlocked": self.mode == "main", "app": "web"}, f)
+        except OSError as e:
+            L.error("cannot start the web browser: %s", e)
+            self.toast("Could not start the browser")
+            return
+        L.info("web focus mode: closing everything for %s", url)
+        self.exit_code = 10
+        self.running = False
+
+    def take_resume(self):
+        """The saved state from before the browser ran (once), or None."""
+        import json
+        p = self._resume_path()
+        try:
+            with open(p) as f:
+                d = json.load(f)
+            os.remove(p)
+        except (OSError, ValueError):
+            return None
+        if time.time() - float(d.get("t", 0)) > self.RESUME_MAX_AGE:
+            return None
+        return d
 
     def start_wizard(self):
         self.wizard = wizard.Wizard(self)
@@ -860,8 +908,13 @@ class Shell:
         return 1.0 if util.running_tasks() else 10.0
 
     def run(self, script=None):
-        """Main loop. script: optional iterable of Ev for automated tests."""
+        """Main loop. script: optional iterable of Ev for automated tests. Returns the exit code
+        (10 = open the web browser, see request_web)."""
         self.started = time.monotonic()
+        if self.mode_arg != "recovery":
+            self.resume = self.take_resume()
+        if self.resume:
+            self.boot.MIN_TIME = 0.2       # coming back from the browser: no boot animation
         self.boot.start()
         last_draw = 0.0
         while self.running:
@@ -899,6 +952,7 @@ class Shell:
                 self.frame(e, present=(i == len(evs) - 1))
             last_draw = self._last_draw = time.monotonic()
         self.shutdown_cleanup()
+        return self.exit_code
 
     def shutdown_cleanup(self):
         self.close_all_apps()

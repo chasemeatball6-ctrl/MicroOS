@@ -147,7 +147,7 @@ class App(BaseApp):
                 self.shell.launch("wifi")
         elif url:
             if ui.button("qr:open", (card.x + ui.dp(16), y, bw, ui.dp(40)), "Open"):
-                self.shell.launch("browser", {"url": url})
+                self.shell.launch("web", {"url": url})
         else:
             if ui.button("qr:copy", (card.x + ui.dp(16), y, bw, ui.dp(40)), "Copy"):
                 clipboard.copy(s)

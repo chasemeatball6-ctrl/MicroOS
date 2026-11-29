@@ -36,7 +36,7 @@ DEFAULT = {
          {"t": "app", "id": "video"}, {"t": "app", "id": "contacts"}, {"t": "app", "id": "calendar"},
          {"t": "app", "id": "texteditor"}, {"t": "app", "id": "filesharing"}, {"t": "app", "id": "bluetooth"}],
     ],
-    "dock": ["browser", "files", "camera", "settings"],
+    "dock": ["web", "files", "camera", "settings"],
 }
 
 

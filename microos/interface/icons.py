@@ -161,7 +161,7 @@ G = {
 
 APP_COLORS = {
     "camera": (36, 36, 48), "gallery": (232, 72, 120), "files": (245, 166, 35), "settings": (88, 96, 120),
-    "browser": (47, 123, 255), "notes": (250, 196, 50), "calculator": (60, 64, 82), "clock": (30, 30, 42),
+    "web": (47, 123, 255), "browser": (71, 85, 105), "notes": (250, 196, 50), "calculator": (60, 64, 82), "clock": (30, 30, 42),
     "calendar": (66, 133, 244), "music": (236, 72, 153), "video": (220, 50, 70), "terminal": (18, 18, 22),
     "qrscanner": (34, 160, 120), "qrgen": (20, 120, 100), "wifi": (40, 110, 250), "bluetooth": (30, 90, 220),
     "storage": (120, 90, 220), "sysmon": (34, 197, 94), "downloads": (14, 165, 233), "texteditor": (90, 100, 130),
