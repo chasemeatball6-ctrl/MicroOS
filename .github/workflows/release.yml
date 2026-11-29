@@ -13,20 +13,24 @@ jobs:
       - name: Join the parts and check them
         id: join
         run: |
+          V=$(cat parts/VERSION)
+          want=$(cat parts/COUNT)
           n=$(ls parts/MicroOS.img.xz.part* 2>/dev/null | wc -l)
-          echo "found $n of 11 parts"
-          if [ "$n" -lt 11 ]; then echo "ready=no" >> "$GITHUB_OUTPUT"; exit 0; fi
-          cat parts/MicroOS.img.xz.part* > MicroOS-1.0.0.img.xz
+          echo "version $V: found $n of $want parts"
+          if [ "$n" -lt "$want" ]; then echo "ready=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          cat parts/MicroOS.img.xz.part* > MicroOS-$V.img.xz
           cp parts/MicroOS.img.xz.sha256 check.sha256
-          sed -i 's/MicroOS.img.xz/MicroOS-1.0.0.img.xz/' check.sha256
+          sed -i "s/MicroOS.img.xz/MicroOS-$V.img.xz/" check.sha256
           sha256sum -c check.sha256
-          cp check.sha256 MicroOS-1.0.0.img.xz.sha256
+          cp check.sha256 MicroOS-$V.img.xz.sha256
           echo "ready=yes" >> "$GITHUB_OUTPUT"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: Publish the download page
         if: steps.join.outputs.ready == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v1.0.0 --yes --cleanup-tag 2>/dev/null || true
-          gh release create v1.0.0 MicroOS-1.0.0.img.xz MicroOS-1.0.0.img.xz.sha256 \
-            --target main --title "MicroOS 1.0" --notes-file parts/RELEASE.md
+          V=${{ steps.join.outputs.version }}
+          gh release delete "v$V" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "v$V" "MicroOS-$V.img.xz" "MicroOS-$V.img.xz.sha256" \
+            --target main --title "MicroOS $V" --notes-file parts/RELEASE.md --latest
