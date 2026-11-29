@@ -1,8 +1,11 @@
-## MicroOS 1.0.1 for Raspberry Pi Zero 2 W
+## MicroOS 1.0.2 for Raspberry Pi Zero 2 W
 
-**Download `MicroOS-1.0.1.img.xz` below** (one file, no joining needed).
+**Download `MicroOS-1.0.2.img.xz` below** (one file, no joining needed).
 
-### What's new in 1.0.1
+### What's new in 1.0.2
+- **Ribbon camera support:** Raspberry Pi camera modules on the camera connector work in Camera and QR Scanner (live preview, full-resolution photos, video). The Zero 2 W needs a *Pi Zero camera cable* (22-pin). Connect it with the Pi turned off.
+
+### Also in 1.0.1
 - **Faster on big screens (1920x1080):** each frame goes straight into screen memory, and moving the mouse over the screen only repaints the pointer, so the mouse stays smooth.
 - No extra dimming work on HDMI monitors at normal brightness (use your monitor's own brightness buttons).
 - Music player with keyboard and mouse control.
@@ -11,11 +14,11 @@
 ### Put it on an SD card
 1. Install **Raspberry Pi Imager** from raspberrypi.com/software
 2. Choose Device → **Raspberry Pi Zero 2 W**
-3. Choose OS → **Use custom** → pick `MicroOS-1.0.1.img.xz` (no need to unzip)
+3. Choose OS → **Use custom** → pick `MicroOS-1.0.2.img.xz` (no need to unzip)
 4. Choose Storage → your SD card (8 GB or bigger) → Next → **No** to OS customisation
 5. Put the card in the Pi, plug in the screen, then power. Wait 1–2 minutes for the setup wizard.
 
-Check the download (optional): compare with `MicroOS-1.0.1.img.xz.sha256`.
+Check the download (optional): compare with `MicroOS-1.0.2.img.xz.sha256`.
 
 Mouse and keyboard go in the Pi's **middle** micro-USB port (labelled USB), through an **OTG adapter**.
 
@@ -24,4 +27,5 @@ Lower resolution for more speed: on the SD card's `bootfs` drive, add ` video=HD
 ### Honest status
 - Passed the automated image checks and boots in the QEMU emulator.
 - Boots to the setup screens on a real Pi Zero 2 W (user report); mouse input on real hardware is not confirmed yet.
+- Ribbon cameras: tested with stand-in camera tools, not yet with a real camera on a Pi.
 - Expected speed at 1920x1080 (estimate, not measured on a Pi): the mouse pointer moves smoothly; full-screen scrolling and animations roughly 15–25 fps. 1280x720 is smoother.
