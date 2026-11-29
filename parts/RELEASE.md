@@ -1,8 +1,13 @@
-## MicroOS 1.0.3 for Raspberry Pi Zero 2 W
+## MicroOS 1.0.4 for Raspberry Pi Zero 2 W
 
-**Download `MicroOS-1.0.3.img.xz` below** (one file, no joining needed).
+**Download `MicroOS-1.0.4.img.xz` below** (one file, no joining needed).
 
-### What's new in 1.0.3
+### What's new in 1.0.4
+- **Web:** a full web browser (Chromium) with tabs, address bar and Back button. Open **Web** on the dock, type an address or search, press Go.
+- **Focus mode:** while the browser is open, MicroOS closes everything else so the web gets the whole Pi. Close the browser window (X, top right) and MicroOS comes back where you were.
+- Typing inside the browser needs a USB keyboard; type addresses on the MicroOS Web screen with the on-screen keyboard.
+
+### Also in 1.0.3
 - **Smoother animations and scrolling:** frames no longer wait an extra frame after drawing (up to about 2x the frame rate on the Pi).
 - Idle screens redraw every 10 s instead of every second: less CPU use and heat, so the Pi slows itself down less.
 - No more pauses from Python's memory clean-up during animations.
@@ -21,11 +26,11 @@
 ### Put it on an SD card
 1. Install **Raspberry Pi Imager** from raspberrypi.com/software
 2. Choose Device → **Raspberry Pi Zero 2 W**
-3. Choose OS → **Use custom** → pick `MicroOS-1.0.3.img.xz` (no need to unzip)
+3. Choose OS → **Use custom** → pick `MicroOS-1.0.4.img.xz` (no need to unzip)
 4. Choose Storage → your SD card (8 GB or bigger) → Next → **No** to OS customisation
 5. Put the card in the Pi, plug in the screen, then power. Wait 1–2 minutes for the setup wizard.
 
-Check the download (optional): compare with `MicroOS-1.0.3.img.xz.sha256`.
+Check the download (optional): compare with `MicroOS-1.0.4.img.xz.sha256`.
 
 Mouse and keyboard go in the Pi's **middle** micro-USB port (labelled USB), through an **OTG adapter**.
 
@@ -34,5 +39,6 @@ Lower resolution for more speed: on the SD card's `bootfs` drive, add ` video=HD
 ### Honest status
 - Passed the automated image checks and boots in the QEMU emulator.
 - Boots to the setup screens on a real Pi Zero 2 W (user report); mouse input on real hardware is not confirmed yet.
+- Web browser: hand-off tested in the simulator and Chromium tested in a headless compositor on a PC; not yet on a real Pi.
 - Ribbon cameras: tested with stand-in camera tools, not yet with a real camera on a Pi.
 - Expected speed at 1920x1080 (estimate, not measured on a Pi): the mouse pointer moves smoothly; full-screen scrolling and animations roughly 15–25 fps. 1280x720 is smoother.
