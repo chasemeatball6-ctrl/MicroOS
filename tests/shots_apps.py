@@ -208,8 +208,8 @@ add(L("appmanager"), wait(), shot("appmanager_apps"), A("appmanager", lambda a: 
     A("appmanager", lambda a: setattr(a, "tab", "linux")), wait(), shot("appmanager_linux_packages"))
 # Store
 add(L("store"), wait(), shot("store_discover"), A("store", lambda a: setattr(a, "tab", "installed")), wait(), shot("store_installed"),
-    A("store", lambda a: (setattr(a, "tab", "discover"), setattr(a, "detail", next(m for m in a.cat if m["id"] == "cast")))), wait(),
-    shot("store_screen_cast"), A("store", lambda a: setattr(a, "detail", None)))
+    A("store", lambda a: (setattr(a, "tab", "discover"), setattr(a, "detail", next(m for m in a.cat if m["id"] == "sketchpad")))), wait(),
+    shot("store_app_page"), A("store", lambda a: setattr(a, "detail", None)))
 # Updates, Backup, Recovery
 add(L("updates"), wait(), shot("update_center"), L("backup"), wait(), A("backup", lambda a: a._create(False, None)), wait(2.0),
     shot("backup"), L("recovery"), wait(), shot("recovery"),
@@ -220,7 +220,6 @@ add(L("filesharing"), ("call", lambda s: __import__("microos.applications.filesh
     shot("file_sharing_on"), ("call", lambda s: __import__("microos.applications.filesharing_server", fromlist=["x"]).stop(s)),
     L("deviceinfo"), wait(1.0), shot("device_info"))
 # Store apps
-add(L("cast"), wait(0.6), shot("screen_cast"))
 
 
 def sketch(a):

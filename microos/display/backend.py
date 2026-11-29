@@ -47,6 +47,12 @@ class Backend:
     def present(self, canvas, rotation):
         raise NotImplementedError
 
+    # partial updates (rotation 0): backends that can do it set supports_rects
+    supports_rects = False
+
+    def present_rects(self, canvas, rects):
+        self.present(canvas, 0)
+
     def blank(self, off):
         pass
 
@@ -67,8 +73,16 @@ class HeadlessBackend(Backend):
         self.frame = pygame.Surface(self.size)
         self.blanked = False
 
+    supports_rects = True
+
     def present(self, canvas, rotation):
         self.frame = transform.rotate_surface(canvas, rotation).copy()
+
+    def present_rects(self, canvas, rects):
+        if getattr(self, "frame", None) is None or self.frame.get_size() != canvas.get_size():
+            return self.present(canvas, 0)
+        for r in rects:
+            self.frame.blit(canvas, r, r)
 
     def blank(self, off):
         self.blanked = off
@@ -106,6 +120,7 @@ def fb_info(fbdev):
 class FBBackend(Backend):
     name = "fb"
     can_blank = True
+    supports_rects = True
 
     def __init__(self, fbdev="/dev/fb0"):
         init_pygame_headless()
@@ -141,6 +156,17 @@ class FBBackend(Backend):
         self.length = info["stride"] * info["h"]
         self.mm = mmap.mmap(self.fd, self.base + self.length, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
         self.row_bytes = info["w"] * bpp // 8
+        # Fast path: a pygame surface that *is* the framebuffer memory, so presenting a
+        # frame is a single SDL blit (one copy) instead of surface -> bytes -> mmap.
+        self.direct = None
+        self.view = None
+        if bpp == 32 and info["stride"] == info["w"] * 4 and tuple(masks[:3]) == (0xFF0000, 0x00FF00, 0x0000FF):
+            try:
+                self.view = memoryview(self.mm)[self.base:self.base + self.length]
+                self.direct = pygame.image.frombuffer(self.view, self.size, "BGRA")
+            except (ValueError, TypeError, pygame.error) as e:
+                L.info("direct framebuffer surface unavailable (%s)", e)
+                self.direct = None
         L.info("framebuffer %s %dx%d %dbpp stride %d %s (%s)", self.dev, info["w"], info["h"],
                bpp, info["stride"], info.get("layout", ""), info["driver"])
 
@@ -155,18 +181,41 @@ class FBBackend(Backend):
 
     def present(self, canvas, rotation):
         rot = transform.rotate_surface(canvas, rotation)
+        if self.direct is not None:
+            self.direct.blit(rot, (0, 0))
+            return
         self.fbsurf.blit(rot, (0, 0))
-        buf = self.fbsurf.get_buffer().raw
+        self._copy_rows(0, self.size[1], 0, self.size[0])
+
+    def present_rects(self, canvas, rects):
+        """Update only some rectangles (rotation 0 only) - used for mouse-pointer-only frames."""
+        for r in rects:
+            r = pygame.Rect(r).clip(canvas.get_rect())
+            if not r.w or not r.h:
+                continue
+            if self.direct is not None:
+                self.direct.blit(canvas, r, r)
+            else:
+                self.fbsurf.blit(canvas, r, r)
+                self._copy_rows(r.y, r.bottom, r.x, r.right)
+
+    def _copy_rows(self, y0, y1, x0, x1):
+        bpp = self.fbsurf.get_bytesize()
         pitch = self.fbsurf.get_pitch()
         stride = self.info["stride"]
-        base = self.base
-        if pitch == stride:
-            self.mm[base:base + self.length] = buf[:self.length]
-        else:
-            rb = self.row_bytes
-            for y in range(self.size[1]):
-                o = base + y * stride
-                self.mm[o:o + rb] = buf[y * pitch:y * pitch + rb]
+        view = self.fbsurf.get_view("1")
+        try:
+            buf = memoryview(view).cast("B")
+            if pitch == stride and x0 == 0 and x1 == self.size[0]:
+                a, b = y0 * pitch, y1 * pitch
+                self.mm[self.base + a:self.base + b] = buf[a:b]
+            else:
+                bx0, bx1 = x0 * bpp, x1 * bpp
+                for y in range(y0, y1):
+                    o = self.base + y * stride
+                    self.mm[o + bx0:o + bx1] = buf[y * pitch + bx0:y * pitch + bx1]
+        finally:
+            del view
 
     def blank(self, off):
         try:
@@ -187,6 +236,13 @@ class FBBackend(Backend):
         return None
 
     def close(self, keep_tty=False):
+        self.direct = None
+        if self.view is not None:
+            try:
+                self.view.release()
+            except ValueError:
+                pass
+            self.view = None
         try:
             self.mm.close()
             os.close(self.fd)
@@ -215,9 +271,16 @@ class SDLBackend(Backend):
         pygame.mouse.set_visible(not fullscreen)
         self.soft_cursor = fullscreen
 
+    supports_rects = True
+
     def present(self, canvas, rotation):
         self.screen.blit(transform.rotate_surface(canvas, rotation), (0, 0))
         pygame.display.flip()
+
+    def present_rects(self, canvas, rects):
+        for r in rects:
+            self.screen.blit(canvas, r, r)
+        pygame.display.update(rects)
 
 
 def pick_framebuffer(pref="auto"):

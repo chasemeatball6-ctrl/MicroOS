@@ -223,23 +223,6 @@ Packaging tool | build/make_mosapp.sh | C | -
 App development guide | docs/app_development.md with a complete example | C | -
 Signed third-party apps | Publisher signatures for store apps | L | -
 App sandboxing per store app | Process isolation for third-party apps | L | -
-## Screen Cast (Store app)
-PC screen casting | Show a PC's screen on the Pi over Wi-Fi | C | Wi-Fi
-No PC install | Works from Chrome, Edge or Firefox via getDisplayMedia | C | Wi-Fi
-HTTPS with self-signed certificate | Generated on first use; secure context for screen capture | C | -
-4-digit pairing code | Wrong codes refused | C | -
-Single sender | Second sender refused while one is casting | C | -
-Adaptive JPEG quality | Browser lowers quality when the Pi is slow | C | -
-Backpressure | Next frame sent only after the previous is accepted | C | -
-Pi-sized frames | Browser scales to the Pi screen before sending | C | Display
-Background decoding | Frames decoded off the UI thread | C | -
-Fullscreen receiver | Letterboxed, bars hidden while casting | C | Display
-Cast overlay | Sender, fps and Stop on tap | C | -
-New code | Cut off old senders | C | -
-Keep screen on while casting | No timeout during a cast | C | -
-Remote control of the PC | Mouse/keyboard back to the PC | U | -
-Audio casting | Sound from the PC | L | Audio out
-Casting from phones | Mobile browsers lack screen capture | U | -
 ## Sketchpad (Store app)
 Finger and mouse drawing | Smooth strokes | C | Touch
 Colour palette | Nine colours | C | -

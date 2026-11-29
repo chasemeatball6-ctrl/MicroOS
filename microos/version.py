@@ -1,6 +1,11 @@
 """MicroOS version history (Part 23). Newest first."""
 
 HISTORY = [
+    ("1.0.1", "2026-11-29", "MOS 1.0.1 - faster on big screens",
+     ["Frames are written straight into screen memory (one copy instead of four)",
+      "Mouse moves over still content repaint only the pointer (smooth at 1920x1080)",
+      "No per-frame dimming work on HDMI monitors at normal brightness; translucent shapes are cached",
+      "Music player with keyboard and mouse control; Screen Cast app removed"]),
     ("1.0.0", "2026-11-27", "MOS 1.0 - first release",
      ["Bootable Raspberry Pi Zero 2 W image based on Raspberry Pi OS Lite (Trixie, 32-bit)",
       "Adaptive Android-inspired shell: home pages, dock, folders, widgets, drawer, shade, recents",

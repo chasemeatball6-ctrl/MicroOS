@@ -63,7 +63,9 @@ class PowerManager:
         """Alpha of the black overlay used when there is no backlight control."""
         a = 0
         if not self.has_backlight:
-            a = int((100 - self.s["display.brightness"]) * 1.8)
+            # HDMI monitors have their own brightness buttons: software dimming (which costs a
+            # full-screen blend every frame) only starts below 70 %
+            a = int(max(0, 70 - self.s["display.brightness"]) * 2.6)
         a = max(a, int(self.s["display.soft_dim"] * 2.0))
         if self.dimmed:
             a = max(a, 150)

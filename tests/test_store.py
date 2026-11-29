@@ -1,9 +1,7 @@
-"""App Store + Screen Cast end-to-end test in the simulator.
+"""App Store end-to-end test in the simulator.
 
 * installs every catalog app through the Store UI code path, launches each
 * packages an app as .mosapp, installs it from Downloads, rejects bad packages
-* Screen Cast: real HTTPS server, wrong code refused, JPEG frame POSTed and
-  shown fullscreen, busy sender refused
 """
 import io
 import json
@@ -45,37 +43,6 @@ def run(size):
             while not app.task.done and time.time() - t0 < 10:
                 time.sleep(0.02)
             s.frame(None)   # lets the Store finish (_task_done)
-
-    def cast_tests(s):
-        ctx = ssl._create_unverified_context()
-        base = "https://127.0.0.1:8443"
-        cast = s.apps["cast"]
-        pin = cast.server.pin
-        page = urllib.request.urlopen(base + "/", context=ctx, timeout=10).read().decode()
-        check("cast page served over HTTPS", "getDisplayMedia" in page)
-        try:
-            urllib.request.urlopen(base + "/info?pin=0000" if pin != "0000" else base + "/info?pin=1111", context=ctx, timeout=5)
-            check("wrong code refused", False)
-        except urllib.error.HTTPError as e:
-            check("wrong code refused", e.code == 403)
-        info = json.loads(urllib.request.urlopen(base + "/info?pin=" + pin, context=ctx, timeout=5).read())
-        check("info returns the Pi screen size", (info["w"], info["h"]) == s.canvas.get_size())
-        import pygame
-        img = pygame.Surface((info["w"], info["h"]))
-        img.fill((30, 90, 200))
-        pygame.draw.circle(img, (255, 200, 0), (info["w"] // 2, info["h"] // 2), min(info["w"], info["h"]) // 4)
-        f = os.path.join(home, "frame.jpg")
-        pygame.image.save(img, f)
-        data = open(f, "rb").read()
-        r = urllib.request.urlopen(urllib.request.Request(base + "/frame?pin=" + pin, data=data, method="POST"), context=ctx, timeout=10)
-        check("frame accepted", r.status == 204)
-        check("frame decoded on the Pi", cast.server.frame is not None and cast.server.frame.get_size() == (info["w"], info["h"]))
-        state["frame_sent"] = True
-
-    def after_frame(s):
-        check("cast shown fullscreen", s.current_app().fullscreen)
-        px = s.canvas.get_at((s.canvas.get_width() // 2, s.canvas.get_height() // 2))
-        check("frame pixels on screen (yellow centre)", px[0] > 200 and px[1] > 150 and px[2] < 80)
 
     def mosapp_tests(s):
         src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "store_apps", "converter")
@@ -126,9 +93,7 @@ def run(size):
     for aid in ("sketchpad", "converter", "snake"):
         steps += [("call", lambda s, a=aid: s.launch(a)), ("wait", 0.3)] + tap(size[0] // 2, size[1] // 2) + \
                  [("wait", 0.3), ("shot", "%s_%s" % (aid, tag)), ("call", lambda s: s.go_home())]
-    steps += [("call", lambda s: s.launch("cast")), ("wait", 0.3), ("shot", "cast_idle_" + tag), ("call", cast_tests),
-              ("wait", 0.4), ("call", after_frame), ("shot", "cast_live_" + tag), ("call", lambda s: s.go_home()),
-              ("call", mosapp_tests), ("call", lambda s: s.close_all_apps())]
+    steps += [("call", mosapp_tests), ("call", lambda s: s.close_all_apps())]
     sh.run(Script(steps, OUT))
     check("no app crashed (%s)" % tag, not crashes)
 

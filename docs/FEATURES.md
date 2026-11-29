@@ -6,11 +6,11 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 
 | Status | Count |
 |---|---|
-| Complete | 1046 |
+| Complete | 1033 |
 | Partially complete | 14 |
-| Planned | 67 |
-| Unsupported | 28 |
-| **Total** | **1155** |
+| Planned | 66 |
+| Unsupported | 26 |
+| **Total** | **1139** |
 
 ## Categories
 
@@ -68,7 +68,6 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 - [MOS Clipboard](#mos-clipboard) (9)
 - [MOS Device Information](#mos-device-information) (11)
 - [MOS App Store](#mos-app-store) (20)
-- [Screen Cast (Store app)](#screen-cast-(store-app)) (16)
 - [Sketchpad (Store app)](#sketchpad-(store-app)) (5)
 - [Unit Converter (Store app)](#unit-converter-(store-app)) (3)
 - [Snake (Store app)](#snake-(store-app)) (6)
@@ -1407,137 +1406,116 @@ Generated from `docs/features/*.txt` by `docs/features/generate.py` (also as `do
 | MOS-1059 | Signed third-party apps | Publisher signatures for store apps | Planned | 1.1+ | - |
 | MOS-1060 | App sandboxing per store app | Process isolation for third-party apps | Planned | 1.1+ | - |
 
-## Screen Cast (Store app)
-
-| ID | Name | Description | Status | Version | Hardware |
-|---|---|---|---|---|---|
-| MOS-1061 | PC screen casting | Show a PC's screen on the Pi over Wi-Fi | Complete | 1.0 | Wi-Fi |
-| MOS-1062 | No PC install | Works from Chrome, Edge or Firefox via getDisplayMedia | Complete | 1.0 | Wi-Fi |
-| MOS-1063 | HTTPS with self-signed certificate | Generated on first use; secure context for screen capture | Complete | 1.0 | - |
-| MOS-1064 | 4-digit pairing code | Wrong codes refused | Complete | 1.0 | - |
-| MOS-1065 | Single sender | Second sender refused while one is casting | Complete | 1.0 | - |
-| MOS-1066 | Adaptive JPEG quality | Browser lowers quality when the Pi is slow | Complete | 1.0 | - |
-| MOS-1067 | Backpressure | Next frame sent only after the previous is accepted | Complete | 1.0 | - |
-| MOS-1068 | Pi-sized frames | Browser scales to the Pi screen before sending | Complete | 1.0 | Display |
-| MOS-1069 | Background decoding | Frames decoded off the UI thread | Complete | 1.0 | - |
-| MOS-1070 | Fullscreen receiver | Letterboxed, bars hidden while casting | Complete | 1.0 | Display |
-| MOS-1071 | Cast overlay | Sender, fps and Stop on tap | Complete | 1.0 | - |
-| MOS-1072 | New code | Cut off old senders | Complete | 1.0 | - |
-| MOS-1073 | Keep screen on while casting | No timeout during a cast | Complete | 1.0 | - |
-| MOS-1074 | Remote control of the PC | Mouse/keyboard back to the PC | Unsupported | — | - |
-| MOS-1075 | Audio casting | Sound from the PC | Planned | 1.1+ | Audio out |
-| MOS-1076 | Casting from phones | Mobile browsers lack screen capture | Unsupported | — | - |
-
 ## Sketchpad (Store app)
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1077 | Finger and mouse drawing | Smooth strokes | Complete | 1.0 | Touch |
-| MOS-1078 | Colour palette | Nine colours | Complete | 1.0 | - |
-| MOS-1079 | Brush sizes | Four sizes | Complete | 1.0 | - |
-| MOS-1080 | Undo | 15 steps | Complete | 1.0 | - |
-| MOS-1081 | Save drawing | PNG to Pictures | Complete | 1.0 | - |
+| MOS-1061 | Finger and mouse drawing | Smooth strokes | Complete | 1.0 | Touch |
+| MOS-1062 | Colour palette | Nine colours | Complete | 1.0 | - |
+| MOS-1063 | Brush sizes | Four sizes | Complete | 1.0 | - |
+| MOS-1064 | Undo | 15 steps | Complete | 1.0 | - |
+| MOS-1065 | Save drawing | PNG to Pictures | Complete | 1.0 | - |
 
 ## Unit Converter (Store app)
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1082 | Unit categories | Length, weight, temperature, volume, area, speed, data | Complete | 1.0 | - |
-| MOS-1083 | Swap units | One tap | Complete | 1.0 | - |
-| MOS-1084 | Live result | Updates while typing | Complete | 1.0 | - |
+| MOS-1066 | Unit categories | Length, weight, temperature, volume, area, speed, data | Complete | 1.0 | - |
+| MOS-1067 | Swap units | One tap | Complete | 1.0 | - |
+| MOS-1068 | Live result | Updates while typing | Complete | 1.0 | - |
 
 ## Snake (Store app)
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1085 | Snake game | Grows when eating, wraps around edges | Complete | 1.0 | - |
-| MOS-1086 | Swipe controls | Touch swipes steer | Complete | 1.0 | Touch |
-| MOS-1087 | Arrow keys and D-pad | Keyboard and gamepad | Complete | 1.0 | Keyboard |
-| MOS-1088 | Adaptive board | Size from the screen | Complete | 1.0 | Display |
-| MOS-1089 | Best score | Saved per device | Complete | 1.0 | - |
-| MOS-1090 | Speed increase | Faster as you score | Complete | 1.0 | - |
+| MOS-1069 | Snake game | Grows when eating, wraps around edges | Complete | 1.0 | - |
+| MOS-1070 | Swipe controls | Touch swipes steer | Complete | 1.0 | Touch |
+| MOS-1071 | Arrow keys and D-pad | Keyboard and gamepad | Complete | 1.0 | Keyboard |
+| MOS-1072 | Adaptive board | Size from the screen | Complete | 1.0 | Display |
+| MOS-1073 | Best score | Saved per device | Complete | 1.0 | - |
+| MOS-1074 | Speed increase | Faster as you score | Complete | 1.0 | - |
 
 ## Network and connectivity
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1091 | NetworkManager integration | All Wi-Fi via nmcli | Complete | 1.0 | Wi-Fi |
-| MOS-1092 | Wi-Fi status polling without subprocess | /proc/net/wireless and sysfs | Complete | 1.0 | Wi-Fi |
-| MOS-1093 | Hostname changes | hostnamectl plus /etc/hosts | Complete | 1.0 | - |
-| MOS-1094 | IP address display | In Settings and Device Info | Complete | 1.0 | Wi-Fi |
-| MOS-1095 | Wi-Fi power saving off | Better responsiveness | Complete | 1.0 | Wi-Fi |
-| MOS-1096 | SSH maintenance mode | Enable/disable from Settings | Complete | 1.0 | Wi-Fi |
-| MOS-1097 | SSH via boot file | Raspberry Pi OS ssh file | Complete | 1.0 | Wi-Fi |
-| MOS-1098 | USB Ethernet adapters | Standard Linux drivers via NetworkManager | Partially complete | 1.0 | USB Ethernet |
-| MOS-1099 | Wi-Fi hotspot | Access point mode | Planned | 1.1+ | Wi-Fi |
-| MOS-1100 | VPN | WireGuard/OpenVPN | Planned | 1.1+ | Wi-Fi |
-| MOS-1101 | Mobile data | Cellular modems | Unsupported | — | - |
+| MOS-1075 | NetworkManager integration | All Wi-Fi via nmcli | Complete | 1.0 | Wi-Fi |
+| MOS-1076 | Wi-Fi status polling without subprocess | /proc/net/wireless and sysfs | Complete | 1.0 | Wi-Fi |
+| MOS-1077 | Hostname changes | hostnamectl plus /etc/hosts | Complete | 1.0 | - |
+| MOS-1078 | IP address display | In Settings and Device Info | Complete | 1.0 | Wi-Fi |
+| MOS-1079 | Wi-Fi power saving off | Better responsiveness | Complete | 1.0 | Wi-Fi |
+| MOS-1080 | SSH maintenance mode | Enable/disable from Settings | Complete | 1.0 | Wi-Fi |
+| MOS-1081 | SSH via boot file | Raspberry Pi OS ssh file | Complete | 1.0 | Wi-Fi |
+| MOS-1082 | USB Ethernet adapters | Standard Linux drivers via NetworkManager | Partially complete | 1.0 | USB Ethernet |
+| MOS-1083 | Wi-Fi hotspot | Access point mode | Planned | 1.1+ | Wi-Fi |
+| MOS-1084 | VPN | WireGuard/OpenVPN | Planned | 1.1+ | Wi-Fi |
+| MOS-1085 | Mobile data | Cellular modems | Unsupported | — | - |
 
 ## Security and privacy
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1102 | Unprivileged UI process | Interface runs as mos | Complete | 1.0 | - |
-| MOS-1103 | Validated root helper | Strict action and argument checks | Complete | 1.0 | - |
-| MOS-1104 | Secrets on stdin | Passwords never on command lines | Complete | 1.0 | - |
-| MOS-1105 | USB-only mount targets | SD card partitions can't be mounted by the UI | Complete | 1.0 | - |
-| MOS-1106 | nosuid/nodev/noexec mounts | USB drives mounted safely | Complete | 1.0 | USB storage |
-| MOS-1107 | Service whitelist | Only listed services restartable | Complete | 1.0 | - |
-| MOS-1108 | Package name validation | apt package names validated | Complete | 1.0 | - |
-| MOS-1109 | Update path restriction | Only home or USB .mosupd files | Complete | 1.0 | - |
-| MOS-1110 | Root copy before install | No time-of-check/time-of-use window | Complete | 1.0 | - |
-| MOS-1111 | Linux password change | For user mos | Complete | 1.0 | - |
-| MOS-1112 | Default password warning | Documented and shown in Settings | Complete | 1.0 | - |
-| MOS-1113 | No telemetry | No network traffic by default | Complete | 1.0 | - |
-| MOS-1114 | Camera indicator | Visible when a camera runs | Complete | 1.0 | USB camera |
-| MOS-1115 | Camera kill switch | Privacy setting | Complete | 1.0 | USB camera |
-| MOS-1116 | Private key not in image | Verified by image tests | Complete | 1.0 | - |
-| MOS-1117 | File sharing PIN | Required for every client | Complete | 1.0 | Wi-Fi |
-| MOS-1118 | Full-disk encryption | Encrypted root filesystem | Unsupported | — | - |
-| MOS-1119 | Firewall configuration | Built-in firewall UI | Planned | 1.1+ | - |
+| MOS-1086 | Unprivileged UI process | Interface runs as mos | Complete | 1.0 | - |
+| MOS-1087 | Validated root helper | Strict action and argument checks | Complete | 1.0 | - |
+| MOS-1088 | Secrets on stdin | Passwords never on command lines | Complete | 1.0 | - |
+| MOS-1089 | USB-only mount targets | SD card partitions can't be mounted by the UI | Complete | 1.0 | - |
+| MOS-1090 | nosuid/nodev/noexec mounts | USB drives mounted safely | Complete | 1.0 | USB storage |
+| MOS-1091 | Service whitelist | Only listed services restartable | Complete | 1.0 | - |
+| MOS-1092 | Package name validation | apt package names validated | Complete | 1.0 | - |
+| MOS-1093 | Update path restriction | Only home or USB .mosupd files | Complete | 1.0 | - |
+| MOS-1094 | Root copy before install | No time-of-check/time-of-use window | Complete | 1.0 | - |
+| MOS-1095 | Linux password change | For user mos | Complete | 1.0 | - |
+| MOS-1096 | Default password warning | Documented and shown in Settings | Complete | 1.0 | - |
+| MOS-1097 | No telemetry | No network traffic by default | Complete | 1.0 | - |
+| MOS-1098 | Camera indicator | Visible when a camera runs | Complete | 1.0 | USB camera |
+| MOS-1099 | Camera kill switch | Privacy setting | Complete | 1.0 | USB camera |
+| MOS-1100 | Private key not in image | Verified by image tests | Complete | 1.0 | - |
+| MOS-1101 | File sharing PIN | Required for every client | Complete | 1.0 | Wi-Fi |
+| MOS-1102 | Full-disk encryption | Encrypted root filesystem | Unsupported | — | - |
+| MOS-1103 | Firewall configuration | Built-in firewall UI | Planned | 1.1+ | - |
 
 ## Performance (Raspberry Pi Zero 2 W)
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1120 | No desktop environment | Lite base without X11/Wayland session | Complete | 1.0 | - |
-| MOS-1121 | Single interface process | Apps run in the shell process | Complete | 1.0 | - |
-| MOS-1122 | Lazy imports | Apps load on demand | Complete | 1.0 | - |
-| MOS-1123 | Redraw on change only | Idle CPU near zero | Complete | 1.0 | - |
-| MOS-1124 | Text render cache | 700-entry LRU | Complete | 1.0 | - |
-| MOS-1125 | Icon cache | Supersampled icons cached | Complete | 1.0 | - |
-| MOS-1126 | Wallpaper cache | Rendered once per size | Complete | 1.0 | - |
-| MOS-1127 | Disk thumbnail cache | Gallery thumbnails on disk | Complete | 1.0 | microSD |
-| MOS-1128 | ffmpeg offloading | Video/camera scaling in C | Complete | 1.0 | - |
-| MOS-1129 | Preview size cap | 640 px camera preview on big screens | Complete | 1.0 | USB camera |
-| MOS-1130 | Background app limit | Four, one in low-memory mode | Complete | 1.0 | - |
-| MOS-1131 | Cache clearing under pressure | Text, icons, thumbnails, wallpapers | Complete | 1.0 | - |
-| MOS-1132 | Bounded image sizes | Viewer images at most 2x screen | Complete | 1.0 | - |
-| MOS-1133 | Animation reduction when low on memory | Low-memory mode | Complete | 1.0 | - |
-| MOS-1134 | No network polling | Widgets read cached data | Complete | 1.0 | - |
-| MOS-1135 | Measured RAM on hardware | Real memory figures on a Pi Zero 2 W | Planned | 1.1+ | Pi Zero 2 W |
-| MOS-1136 | Measured boot time on hardware | Real boot timing | Planned | 1.1+ | Pi Zero 2 W |
-| MOS-1137 | GPU-accelerated drawing | OpenGL ES rendering path | Planned | 1.1+ | - |
+| MOS-1104 | No desktop environment | Lite base without X11/Wayland session | Complete | 1.0 | - |
+| MOS-1105 | Single interface process | Apps run in the shell process | Complete | 1.0 | - |
+| MOS-1106 | Lazy imports | Apps load on demand | Complete | 1.0 | - |
+| MOS-1107 | Redraw on change only | Idle CPU near zero | Complete | 1.0 | - |
+| MOS-1108 | Text render cache | 700-entry LRU | Complete | 1.0 | - |
+| MOS-1109 | Icon cache | Supersampled icons cached | Complete | 1.0 | - |
+| MOS-1110 | Wallpaper cache | Rendered once per size | Complete | 1.0 | - |
+| MOS-1111 | Disk thumbnail cache | Gallery thumbnails on disk | Complete | 1.0 | microSD |
+| MOS-1112 | ffmpeg offloading | Video/camera scaling in C | Complete | 1.0 | - |
+| MOS-1113 | Preview size cap | 640 px camera preview on big screens | Complete | 1.0 | USB camera |
+| MOS-1114 | Background app limit | Four, one in low-memory mode | Complete | 1.0 | - |
+| MOS-1115 | Cache clearing under pressure | Text, icons, thumbnails, wallpapers | Complete | 1.0 | - |
+| MOS-1116 | Bounded image sizes | Viewer images at most 2x screen | Complete | 1.0 | - |
+| MOS-1117 | Animation reduction when low on memory | Low-memory mode | Complete | 1.0 | - |
+| MOS-1118 | No network polling | Widgets read cached data | Complete | 1.0 | - |
+| MOS-1119 | Measured RAM on hardware | Real memory figures on a Pi Zero 2 W | Planned | 1.1+ | Pi Zero 2 W |
+| MOS-1120 | Measured boot time on hardware | Real boot timing | Planned | 1.1+ | Pi Zero 2 W |
+| MOS-1121 | GPU-accelerated drawing | OpenGL ES rendering path | Planned | 1.1+ | - |
 
 ## Documentation
 
 | ID | Name | Description | Status | Version | Hardware |
 |---|---|---|---|---|---|
-| MOS-1138 | README | Overview, quick start, building | Complete | 1.0 | - |
-| MOS-1139 | Flash instructions | Raspberry Pi Imager guide | Complete | 1.0 | - |
-| MOS-1140 | First-boot guide | Wizard walkthrough | Complete | 1.0 | - |
-| MOS-1141 | Hardware compatibility guide | Displays, input, camera, power | Complete | 1.0 | - |
-| MOS-1142 | USB camera guide | Using and troubleshooting cameras | Complete | 1.0 | - |
-| MOS-1143 | Touchscreen guide | Gestures and calibration | Complete | 1.0 | - |
-| MOS-1144 | Mouse and keyboard guide | Actions and shortcuts | Complete | 1.0 | - |
-| MOS-1145 | Rotation guide | Rotation and adaptive layouts | Complete | 1.0 | - |
-| MOS-1146 | Power guide | Shutdown, restart, power button | Complete | 1.0 | - |
-| MOS-1147 | Recovery guide | All recovery paths | Complete | 1.0 | - |
-| MOS-1148 | Update guide | Packages, signing, rollback | Complete | 1.0 | - |
-| MOS-1149 | Troubleshooting guide | Common problems | Complete | 1.0 | - |
-| MOS-1150 | Architecture document | Components and boot flow | Complete | 1.0 | - |
-| MOS-1151 | Testing report | Tested vs untested | Complete | 1.0 | - |
-| MOS-1152 | Feature inventory | This document | Complete | 1.0 | - |
-| MOS-1153 | Version history | CHANGELOG | Complete | 1.0 | - |
-| MOS-1154 | Progress document | How to resume development | Complete | 1.0 | - |
-| MOS-1155 | Screenshots | Simulator screenshots at several sizes | Complete | 1.0 | - |
+| MOS-1122 | README | Overview, quick start, building | Complete | 1.0 | - |
+| MOS-1123 | Flash instructions | Raspberry Pi Imager guide | Complete | 1.0 | - |
+| MOS-1124 | First-boot guide | Wizard walkthrough | Complete | 1.0 | - |
+| MOS-1125 | Hardware compatibility guide | Displays, input, camera, power | Complete | 1.0 | - |
+| MOS-1126 | USB camera guide | Using and troubleshooting cameras | Complete | 1.0 | - |
+| MOS-1127 | Touchscreen guide | Gestures and calibration | Complete | 1.0 | - |
+| MOS-1128 | Mouse and keyboard guide | Actions and shortcuts | Complete | 1.0 | - |
+| MOS-1129 | Rotation guide | Rotation and adaptive layouts | Complete | 1.0 | - |
+| MOS-1130 | Power guide | Shutdown, restart, power button | Complete | 1.0 | - |
+| MOS-1131 | Recovery guide | All recovery paths | Complete | 1.0 | - |
+| MOS-1132 | Update guide | Packages, signing, rollback | Complete | 1.0 | - |
+| MOS-1133 | Troubleshooting guide | Common problems | Complete | 1.0 | - |
+| MOS-1134 | Architecture document | Components and boot flow | Complete | 1.0 | - |
+| MOS-1135 | Testing report | Tested vs untested | Complete | 1.0 | - |
+| MOS-1136 | Feature inventory | This document | Complete | 1.0 | - |
+| MOS-1137 | Version history | CHANGELOG | Complete | 1.0 | - |
+| MOS-1138 | Progress document | How to resume development | Complete | 1.0 | - |
+| MOS-1139 | Screenshots | Simulator screenshots at several sizes | Complete | 1.0 | - |

@@ -168,7 +168,7 @@ APP_COLORS = {
     "contacts": (255, 112, 67), "weather": (56, 160, 240), "screenshot": (100, 116, 139), "appmanager": (139, 92, 246),
     "updates": (47, 123, 255), "backup": (20, 184, 166), "recovery": (239, 68, 68), "filesharing": (16, 185, 129),
     "clipboard": (168, 85, 247), "deviceinfo": (71, 85, 105), "store": (47, 123, 255),
-    "cast": (14, 116, 144), "sketchpad": (234, 88, 12), "converter": (79, 70, 229), "snake": (22, 163, 74),
+    "sketchpad": (234, 88, 12), "converter": (79, 70, 229), "snake": (22, 163, 74),
     "tube": (124, 58, 237),
 }
 

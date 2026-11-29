@@ -57,6 +57,9 @@ class UI:
         self.state = {}
         self.regions = []
         self.prev_regions = []
+        from collections import OrderedDict
+        self._alpha_cache = OrderedDict()
+        self._alpha_bytes = 0
         self.flags = {}
         self.prev_flags = {}
         self.parents = {}
@@ -442,8 +445,21 @@ class UI:
     # drawing primitives
     def rect(self, r, color, radius=0, width=0):
         if len(color) == 4 and color[3] < 255:
-            s = pygame.Surface((max(1, r[2]), max(1, r[3])), pygame.SRCALPHA)
-            pygame.draw.rect(s, color, (0, 0, r[2], r[3]), width, border_radius=radius)
+            # translucent shapes are pre-rendered once and reused (they are drawn every frame)
+            w, h = max(1, int(r[2])), max(1, int(r[3]))
+            key = (w, h, tuple(color), radius, width)
+            s = self._alpha_cache.get(key)
+            if s is None:
+                s = pygame.Surface((w, h), pygame.SRCALPHA)
+                pygame.draw.rect(s, color, (0, 0, w, h), width, border_radius=radius)
+                self._alpha_cache[key] = s
+                self._alpha_bytes += w * h * 4
+                while self._alpha_bytes > 24 * 1024 * 1024 and len(self._alpha_cache) > 1:
+                    old_key = next(iter(self._alpha_cache))
+                    self._alpha_bytes -= old_key[0] * old_key[1] * 4
+                    del self._alpha_cache[old_key]
+            else:
+                self._alpha_cache.move_to_end(key)
             self.surf.blit(s, (r[0], r[1]))
         else:
             pygame.draw.rect(self.surf, color[:3], r, width, border_radius=radius)

@@ -34,13 +34,13 @@ steps += [("call", lambda s: (setattr(s.apps["settings"], "cat", "display"), s.d
           ("call", lambda s: s.dialogs.append(resolution.KeepDialog(s, 18))), ("wait", 0.2), shot("resolution_keep_prompt"),
           ("call", lambda s: s.dialogs.clear())]
 steps += [("call", lambda s: s.launch("store")), ("wait", 0.2), shot("store_discover"),
-          ("call", lambda s: setattr(s.apps["store"], "detail", next(m for m in s.apps["store"].cat if m["id"] == "cast"))), ("wait", 0.2), shot("store_screen_cast_page"),
+          ("call", lambda s: setattr(s.apps["store"], "detail", next(m for m in s.apps["store"].cat if m["id"] == "sketchpad"))), ("wait", 0.2), shot("store_app_page"),
           ("call", lambda s: setattr(s.apps["store"], "detail", next(m for m in s.apps["store"].cat if m["id"] == "snake"))), ("wait", 0.2), shot("store_snake_page"),
           ("call", lambda s: setattr(s.apps["store"], "detail", None)),
           ("call", lambda s: [catalog.install_folder(m["_path"]) for m in s.apps["store"].cat] and (s.reload_apps(), s.apps["store"].refresh())),
           ("call", lambda s: setattr(s.apps["store"], "tab", "installed")), ("wait", 0.2), shot("store_installed"),
           ("call", lambda s: setattr(s.apps["store"], "tab", "own")), ("wait", 0.2), shot("store_add_your_own"),
-          ("call", lambda s: s.launch("cast")), ("wait", 0.3), shot("screen_cast_waiting"),
+
           ("call", lambda s: s.launch("snake")), ("wait", 0.2), shot("snake"),
           ("call", lambda s: s.launch("sketchpad")), ("wait", 0.2), shot("sketchpad"),
           ("call", lambda s: s.launch("converter")), ("wait", 0.2), shot("unit_converter")]

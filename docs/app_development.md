@@ -74,7 +74,7 @@ class App(BaseApp):
 * Lifecycle hooks: `open(intent)`, `pause()`, `resume()`, `close()`, `back()` (return True if handled).
   Set `fullscreen = True` to hide the bars, `keep_alive = False` to close when left.
 
-See `store_apps/` for real examples (Screen Cast, Sketchpad, Unit Converter, Snake).
+See `store_apps/` for real examples (Sketchpad, Unit Converter, Snake).
 
 ## 2. Try it in the simulator
 

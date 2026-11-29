@@ -82,6 +82,9 @@ class Shell:
         self.pending_screenshot = False
         self.keep_awake = set()
         self.canvas = None
+        self._ptr_under = None
+        self._unpresented = False
+        self.fast_frames = 0
         self.metrics = None
         self.theme = None
         self.layout_rev = 0
@@ -443,6 +446,7 @@ class Shell:
         ui.end()
         self.canvas.set_clip(None)
         self.overlay_effects()
+        self._unpresented = not present
         if present:
             self.backend.present(self.canvas, self.rotation)
             if self.pending_screenshot and self.ui.state.get("shade:amt", 0) < 0.01:
@@ -522,9 +526,14 @@ class Shell:
         ui = self.ui
         a = self.power.soft_dim_alpha()
         if a > 0:
-            s = pygame.Surface(self.canvas.get_size(), pygame.SRCALPHA)
-            s.fill((0, 0, 0, a))
-            self.canvas.blit(s, (0, 0))
+            # cached black layer with surface alpha (no per-frame full-screen allocation;
+            # SDL's surface-alpha blit is the fastest way to darken the whole frame)
+            ov = getattr(self, "_dim_layer", None)
+            if ov is None or ov.get_size() != self.canvas.get_size():
+                ov = self._dim_layer = pygame.Surface(self.canvas.get_size())
+                ov.fill((0, 0, 0))
+            ov.set_alpha(a)
+            self.canvas.blit(ov, (0, 0))
         if self.settings["display.magnifier"] and self.mode == "main":
             self._magnifier()
         if self.settings["dev.show_touches"] and ui.down:
@@ -532,8 +541,53 @@ class Shell:
         if self.settings["dev.show_fps"] and self._frame_times:
             avg = sum(self._frame_times) / len(self._frame_times)
             ui.label("%.1f ms/frame" % (avg * 1000), 4, self.canvas.get_height() - 4, 10, (0, 255, 120), anchor="bl")
+        self._ptr_under = None
         if self.backend.soft_cursor:
-            self.input.pointer.draw(self.canvas, self.metrics.scale, self.theme["accent"])
+            self._draw_pointer()
+
+    # ------------------------------------------------------------------
+    # mouse-pointer fast path: when the mouse only moves and nothing under it changes,
+    # repaint just the pointer instead of re-rendering the whole screen (big win at 1080p)
+    def _pointer_rect(self):
+        p = self.input.pointer
+        s = self.metrics.scale * float(self.settings["mouse.pointer_size"] or 1.0)
+        x, y = p.pos
+        return pygame.Rect(x - 2, y - 2, int(15 * s) + 6, int(22 * s) + 6).clip(self.canvas.get_rect())
+
+    def _draw_pointer(self):
+        p = self.input.pointer
+        if not p.visible:
+            self._ptr_under = None
+            return None
+        r = self._pointer_rect()
+        if r.w and r.h:
+            self._ptr_under = (r, self.canvas.subsurface(r).copy())
+        p.draw(self.canvas, self.metrics.scale, self.theme["accent"])
+        return r
+
+    def _pointer_fast_ok(self, e):
+        ui = self.ui
+        if e.type != "hover" or e.src != "mouse" or self._ptr_under is None or self._unpresented:
+            return False
+        if not (self.backend.supports_rects and self.backend.soft_cursor) or self.rotation % 360:
+            return False
+        if ui.down or ui.anim_req or (ui.tick_at and time.monotonic() >= ui.tick_at - 0.01):
+            return False
+        if self.mode in ("boot", "screensaver") or self.settings["display.magnifier"] or self.settings["dev.show_fps"]:
+            return False
+        app = self.current_app()
+        if app is not None and getattr(app, "wants_hover", False):
+            return False
+        return ui.hit(e.x, e.y) == ui.hot
+
+    def _pointer_fast(self, e):
+        ui = self.ui
+        old_r, under = self._ptr_under
+        self.canvas.blit(under, old_r.topleft)
+        ui.px, ui.py, ui.src = e.x, e.y, "mouse"
+        new_r = self._draw_pointer()
+        self.backend.present_rects(self.canvas, [old_r] + ([new_r] if new_r else []))
+        self.fast_frames += 1
 
     def _magnifier(self):
         ui = self.ui
@@ -824,6 +878,9 @@ class Shell:
             if not evs:
                 self.frame(None)
             for i, e in enumerate(evs):
+                if self._pointer_fast_ok(e):
+                    self._pointer_fast(e)
+                    continue
                 self.frame(e, present=(i == len(evs) - 1))
             last_draw = time.monotonic()
         self.shutdown_cleanup()
