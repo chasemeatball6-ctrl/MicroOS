@@ -1,0 +1,131 @@
+MicroOS system report - 2026-10-06T01:21:23+01:00
+version: 1.0.5  kernel: 6.18.50+rpt-rpi-v8
+model: Raspberry Pi 3 Model B
+uptime: 303.51 s
+
+== boot time
+MicroOS service started:      231.0 s after power-on
+MicroOS interface process:    237.9 s after power-on
+multi-user target reached:    231.0 s after power-on
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+-- slowest units
+2min 31.942s NetworkManager.service
+2min 12.430s fstrim.service
+     27.935s dev-mmcblk0p2.device
+     20.571s regenerate_ssh_host_keys.service
+     18.680s rpi-resize.service
+     15.202s rpi-setup-loop@var-swap.service
+     15.188s systemd-udevd.service
+      9.386s systemd-logind.service
+      7.259s systemd-fsck@dev-disk-by\x2dpartuuid-4c032286\x2d01.service
+      7.071s systemd-udev-trigger.service
+      6.488s systemd-zram-setup@zram0.service
+      6.240s wpa_supplicant.service
+-- MicroOS interface start (critical chain)
+00:20:34 I mos.shell: interface ready: 4.0 s after MicroOS started, 253.8 s after power-on
+
+== failed units
+
+== running services
+avahi-daemon.service dbus.service microos.service NetworkManager.service systemd-journald.service systemd-logind.service systemd-timesyncd.service systemd-udevd.service user@1000.service wpa_supplicant.service 
+count: 10
+
+== memory
+               total        used        free      shared  buff/cache   available
+Mem:             478         132         268           0         129         346
+Swap:            477           0         477
+-- swap
+NAME       TYPE      SIZE USED PRIO
+/dev/zram0 partition 478M   0B  100
+NAME       ALGORITHM DISKSIZE DATA COMPR TOTAL STREAMS MOUNTPOINT
+/dev/zram0 zstd          478M   4K   69B   20K         [SWAP]
+-- biggest processes (RSS MB)
+   38.2  python3
+   16.2  NetworkManager
+   11.3  systemd
+    9.8  systemd
+    7.8  systemd-udevd
+    7.4  systemd-journal
+    7.1  systemd-logind
+    6.2  systemd-timesyn
+    5.3  wpa_supplicant
+    3.8  dbus-daemon
+    3.6  dbus-daemon
+    3.3  mos-report
+processes: 106  threads: 110
+
+== CPU (10 s sample, idle system)
+cpu busy: 0.2 %
+load: 1.81 2.69 1.32
+governor:   freq: 0 MHz
+ 162 ps
+57.1 head
+37.0 systemd
+22.1 systemd-udevd
+20.6 python3
+
+== temperature
+cpu: 25.1 C
+measure_temp
+get_throttled
+
+== storage
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       3.4G  2.0G  1.3G  61% /
+/dev/mmcblk0p1  505M   70M  435M  14% /boot/firmware
+SD-card writes since boot: 26.1 MB (293 write requests)
+root mount: rw,noatime
+
+== app launch times (from the MicroOS log)
+
+== input devices
+"QEMU QEMU USB Keyboard"	  -> sysrq kbd leds event0 
+"QEMU QEMU USB Tablet"	  -> mouse0 event1 
+00:20:29 W mos.evdev: cannot open /dev/input/event0: [Errno 13] Permission denied: '/dev/input/event0'
+00:20:30 W mos.evdev: cannot open /dev/input/event1: [Errno 13] Permission denied: '/dev/input/event1'
+00:20:31 I mos.evdev: input /dev/input/event0: QEMU QEMU USB Keyboard ['keyboard', 'media', 'power']
+00:20:37 I mos.evdev: input /dev/input/event1: QEMU QEMU USB Tablet ['abspointer']
+00:20:37 I mos.evdev: input /dev/input/event0: QEMU QEMU USB Keyboard ['keyboard', 'media', 'power']
+
+== USB devices
+QEMU USB Hub [0409:55aa]
+QEMU USB Keyboard [0627:0001]
+QEMU USB Tablet [0627:0001]
+DWC OTG Controller [1d6b:0002]
+
+== network
+lo:loopback:connected (externally)
+
+== errors this boot (last 30)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 2 config (0 82)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 3 config (0 83)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 4 config (0 84)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 5 config (0 85)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 6 config (0 86)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 7 config (0 87)
+Oct 06 01:17:03 microos kernel: cpu cpu0: Cannot get clock for CPU0
+Oct 06 01:17:03 microos kernel: raspberrypi-cpufreq raspberrypi-cpufreq: probe with driver raspberrypi-cpufreq failed with error -2
+Oct 06 01:17:03 microos kernel: bcm2835_vchiq 3f00b840.mailbox: failed to set channelbase (response: dc100000)
+Oct 06 01:17:03 microos kernel: bcm2835_vchiq 3f00b840.mailbox: arm: Could not initialize vchiq platform
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 5 config (0 85)
+Oct 06 01:17:03 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 5 config (0 85)
+Oct 06 01:17:03 microos kernel: reg-fixed-voltage cam1_regulator: setup of GPIO (default) failed: -5
+Oct 06 01:17:03 microos kernel: reg-fixed-voltage cam1_regulator: error -EIO: can't get GPIO
+Oct 06 01:17:03 microos kernel: reg-fixed-voltage cam1_regulator: probe with driver reg-fixed-voltage failed with error -5
+Oct 06 01:17:03 microos kernel: bcm2835-aux-uart 3f215040.serial: error -EINVAL: unable to register 8250 port
+Oct 06 01:17:03 microos kernel: bcm2835-aux-uart 3f215040.serial: probe with driver bcm2835-aux-uart failed with error -22
+Oct 06 01:17:03 microos kernel: bcm2835-power bcm2835-power: ASB register ID returned 0x00000000
+Oct 06 01:17:03 microos kernel: Warning: unable to open an initial console.
+Oct 06 01:17:03 microos kernel: mmc1: Timeout waiting for hardware interrupt.
+Oct 06 01:17:12 microos systemd-udevd[236]: /usr/lib/udev/rules.d/90-alsa-restore.rules:18 GOTO="alsa_restore_std" has no matching label, ignoring.
+Oct 06 01:17:12 microos systemd-udevd[236]: /usr/lib/udev/rules.d/90-alsa-restore.rules:22 GOTO="alsa_restore_std" has no matching label, ignoring.
+Oct 06 01:17:22 microos (udev-worker)[274]: cpu1: /usr/lib/udev/rules.d/60-ondemand-governor.rules:1 Failed to write ATTR{/sys/devices/system/cpu/cpu1/cpufreq/scaling_governor}="ondemand", ignoring: No such file or directory
+Oct 06 01:17:22 microos (udev-worker)[270]: cpu0: /usr/lib/udev/rules.d/60-ondemand-governor.rules:1 Failed to write ATTR{/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor}="ondemand", ignoring: No such file or directory
+Oct 06 01:17:22 microos (udev-worker)[264]: cpu3: /usr/lib/udev/rules.d/60-ondemand-governor.rules:1 Failed to write ATTR{/sys/devices/system/cpu/cpu3/cpufreq/scaling_governor}="ondemand", ignoring: No such file or directory
+Oct 06 01:17:22 microos (udev-worker)[263]: cpu2: /usr/lib/udev/rules.d/60-ondemand-governor.rules:1 Failed to write ATTR{/sys/devices/system/cpu/cpu2/cpufreq/scaling_governor}="ondemand", ignoring: No such file or directory
+Oct 06 01:17:22 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 0 config (0 80)
+Oct 06 01:17:23 microos kernel: raspberrypi-exp-gpio soc:firmware:expgpio: Failed to get GPIO 0 config (0 80)
+Oct 06 01:17:23 microos kernel: hci_uart_bcm serial0-0: setup of GPIO shutdown failed: -5
+Oct 06 01:17:23 microos kernel: hci_uart_bcm serial0-0: probe with driver hci_uart_bcm failed with error -5
